@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ralph.sh — autonomous development loop for hap-geometry
+# ralph.sh — autonomous development loop for agentic-hipp
 # Run from the repo root: ./ops/ralph.sh
 #
 # Usage:

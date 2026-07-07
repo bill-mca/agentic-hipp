@@ -1,5 +1,5 @@
 [project]
-name = "hap-geometry"
+name = "agentic-hipp"
 version = "0.1.0"
 description = "Agentic toolkit for fiducial detection and interior-geometry QC on HAP historical aerial scans"
 requires-python = ">=3.10"

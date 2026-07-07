@@ -1,4 +1,4 @@
-# hap-geometry
+# agentic-hipp
 
 Agentic toolkit for recovering interior geometry from Geoscience Australia
 HAP historical aerial scans: fiducial-mark detection, geometric QC, and a
