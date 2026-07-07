@@ -37,5 +37,9 @@ hap-qc-visual = "hap.qc_visual:main"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.metadata]
+# hipp is pinned as a direct git reference
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/hap"]
