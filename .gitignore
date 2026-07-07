@@ -1,0 +1,16 @@
+# all QC / scratch output lives here; recipes live in cohorts/
+workspace/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# editor / os
+*~
+**.DS_Store
+
+# agent-loop logs
+ops/*.log
+ralph-*.log
