@@ -1,0 +1,15 @@
+{
+  "_comment": "Restitution recipe for CAC88 (docs/image-restitution-spec.md). Pilot cohort: 14 frames, 8-mark dark-+ camera, cleanest CAC film. hap-canonical reads detections_csv + qc/FLAGGED_FRAMES.txt and writes canonical_coordinates.json; hap-restitute consumes both.",
+  "film": "CAC88",
+  "detections_csv": "cohorts/CAC88/fiducial_coordinates.csv",
+  "canonical": "cohorts/CAC88/canonical_coordinates.json",
+  "outdir": "workspace/CAC88/restituted",
+  "transform": "affine",
+  "min_marks": 4,
+  "clahe": {
+    "enabled": true,
+    "clip_limit": 2.5
+  },
+  "exclude_frames": [],
+  "exclude_marks": {}
+}

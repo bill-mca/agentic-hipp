@@ -1,0 +1,77 @@
+{
+  "film": "CAC88",
+  "out_dim": 15216,
+  "principal_point": [
+    7607.5,
+    7607.5
+  ],
+  "marks": {
+    "corner_tl": [
+      150.01,
+      265.107
+    ],
+    "corner_tr": [
+      262.581,
+      15059.948
+    ],
+    "corner_br": [
+      15061.662,
+      14950.242
+    ],
+    "corner_bl": [
+      14950.53,
+      154.158
+    ],
+    "midside_left": [
+      7553.88,
+      210.22
+    ],
+    "midside_top": [
+      206.334,
+      7662.665
+    ],
+    "midside_right": [
+      7664.385,
+      15006.708
+    ],
+    "midside_bottom": [
+      15011.073,
+      7552.014
+    ]
+  },
+  "mark_mad_px": {
+    "corner_tl": 0.283,
+    "corner_tr": 0.215,
+    "corner_br": 0.197,
+    "corner_bl": 0.163,
+    "midside_left": 0.165,
+    "midside_top": 0.201,
+    "midside_right": 0.189,
+    "midside_bottom": 0.245
+  },
+  "n_frames_used": 10,
+  "excluded_frames": [
+    "CAC88_frame5086.tif",
+    "CAC88_frame5087.tif",
+    "CAC88_frame5089.tif",
+    "CAC88_frame5091.tif"
+  ],
+  "derived": {
+    "date": "2026-07-09",
+    "detections_csv": "cohorts/CAC88/fiducial_coordinates.csv",
+    "git": "f4af581",
+    "margin_px": 150,
+    "frame_scales": {
+      "CAC88_frame5078.tif": 0.999963,
+      "CAC88_frame5079.tif": 1.000002,
+      "CAC88_frame5080.tif": 1.000013,
+      "CAC88_frame5081.tif": 0.999995,
+      "CAC88_frame5082.tif": 1.000017,
+      "CAC88_frame5083.tif": 0.999948,
+      "CAC88_frame5084.tif": 0.999983,
+      "CAC88_frame5085.tif": 0.999922,
+      "CAC88_frame5088.tif": 1.000023,
+      "CAC88_frame5090.tif": 1.000023
+    }
+  }
+}

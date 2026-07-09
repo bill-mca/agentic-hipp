@@ -354,8 +354,15 @@ window/mark localization where the pipeline allows.
 Spec: `docs/image-restitution-spec.md` (written 2026-07-09). Goal: close the
 detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
 
-- [ ] Implement `hap-canonical` (`src/hap/canonical.py`): Procrustes-align
+- [x] Implement `hap-canonical` (`src/hap/canonical.py`): Procrustes-align
       detections, derive per-cohort `canonical_coordinates.json`.
+      DONE (2026-07-09): generalized Procrustes with NaN-tolerant marks,
+      reference scale pinned to the cohort median frame scale, per-mark
+      median + MAD, PP-centred out_dim canvas. Run on **CAC88 first**
+      (better-quality set than CAC80): 10/14 frames used (4 detection-flag
+      exclusions), all mark MADs ≤ 0.28 px, frame scale spread 1e-4,
+      out_dim 15216; canonical diagonals/angle reproduce the detection
+      invariants. `cohorts/CAC88/{restitution,canonical_coordinates}.json`.
 - [ ] Implement `hap-restitute` (`src/hap/restitute.py`): affine to canonical
       output frame, warp + tone + optional CLAHE, `restitution_qc.csv`,
       mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.

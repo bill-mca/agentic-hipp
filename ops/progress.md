@@ -905,3 +905,52 @@ frame5027. See `workspace/hap_eval_SVY306/characterization.md`.
 - **Flat-edged tabs need shape matching, not extreme-point picking** — a tab with
   a flat inner edge has no unique apex, so an extreme-point detector slides along
   it; use a per-position chip NCC.
+
+---
+
+# Phase 3 — image restitution
+
+## Session 22 (2026-07-09) — `hap-canonical` implemented + CAC88 canonical derived
+
+First Phase-3 implementation session (spec: `docs/image-restitution-spec.md`).
+Pilot order deliberately CAC88-first — it is the better-quality set (cleanest
+film, 1 REVIEW + 3 weak of 14 frames) so it validates the method before the
+harder CAC80 (grain, two scan-scale regimes).
+
+### What was built
+- `src/hap/canonical.py` + `hap-canonical` entry point (Stage A of the spec).
+  Generalized Procrustes over per-frame mark sets taken relative to each
+  frame's detected principal point: NaN-tolerant (missing marks drop out of
+  the per-frame similarity fit; frames with <3 valid marks are excluded),
+  reference re-scaled each iteration so the **median fitted frame scale is 1**
+  (the reference lives in "median frame" pixels → near-scale-1 warps; this is
+  the mechanism that will let CAC80's two scan regimes coexist). Canonical
+  mark = per-mark median of the aligned stack; spread reported as per-mark
+  MAD. Canonical PP = median of the transformed frame origins; output frame =
+  `out_dim²` canvas (marks + margin, rounded to ×16) with PP at the exact
+  centre `((out_dim-1)/2, …)`.
+- Frame selection honours `exclude_frames` **and parses the detection-stage
+  `qc/FLAGGED_FRAMES.txt`** (REVIEW + WEAK lines) — conservative for canonical
+  derivation; the flagged frames still get restituted in Stage B, they just
+  don't vote on the reference geometry.
+- `cohorts/CAC88/restitution.json` (the per-cohort recipe file the spec
+  defines; Stage-B keys already present) and the derived committed deliverable
+  `cohorts/CAC88/canonical_coordinates.json`.
+
+### CAC88 canonical result — clean
+- 10/14 frames used (4 detection-flag exclusions, reasons recorded in the
+  JSON). Converged in a handful of GPA iterations.
+- **Per-mark MAD 0.16–0.28 px** (all 8 marks) — the camera geometry is
+  extremely stable across frames once similarity-aligned.
+- Frame scale spread 0.999922–1.000023 (~1e-4) — single scan regime, as
+  expected for CAC88.
+- `out_dim` 15216, PP (7607.5, 7607.5), margin 150 px default.
+- Cross-check: canonical corner diagonals 20928.7 / 20926.5 px, mid-side
+  distances 14796.9 / 14805.2 px, corner angle 89.983° — all reproduce the
+  detection-stage invariants to sub-px; corner centroid sits 1.3 px off the
+  combined PP (the known corner↔mid-side y-offset).
+
+### Next
+- Implement `hap-restitute` (Stage B): affine fit to canonical, warp + tone +
+  CLAHE, `restitution_qc.csv`, mark-stack QC grids, `sfm_manifest.json`,
+  PASS/FLAG/FAIL gates. Then pilot on CAC88 frames end-to-end.
