@@ -1044,3 +1044,44 @@ camera under SfM self-calibration) ran and passed on the first attempt.
 - Decide whether the COLMAP sparse-QA harness is promoted from
   `workspace/` into the repo as a QC tool or stays manual.
 - Optional WebODM end-to-end demo (not a QC gate).
+
+## Session 23 (cont.) — Control experiment: naive centre-crop vs restitution
+
+Reran the identical sparse pipeline on a control set: the 14 raw scans
+centre-cropped to 15216² with the same CLAHE/tone treatment but **no
+geometric correction** (`workspace/CAC88/naive_crop/`, built by
+`workspace/CAC88/sfm_qa_naive/make_naive_crop.py`).
+
+| metric | restituted | naive crop |
+|---|---|---|
+| registered | 14/14 | 14/14 |
+| points / observations | 11 377 / 31 665 | 11 393 / 31 667 |
+| mean reproj error | 1.285 px | 1.280 px |
+| per-frame RMS range | 1.48–1.67 px | 1.47–1.64 px |
+| cohort RMS mean ± sd | 1.547 ± 0.054 | 1.545 ± 0.056 |
+| self-cal f | 17 656 px | 17 862 px (+1.2 %) |
+| k1 / k2 | −0.0115 / +0.0175 | −0.0129 / +0.0182 |
+
+Findings:
+- **Residuals are statistically indistinguishable.** On CAC88 the sparse
+  QA cannot separate restituted from naively cropped frames. Expected in
+  hindsight: rmse_before was only 0.6–5.6 px, and the per-frame affine
+  components BA can absorb — rotation exactly (camera roll), translation
+  to first order (pitch/yaw at this FOV), per-frame scale ~1e-4 —
+  cover almost everything that was there to correct on this cohort.
+- **The shared intrinsics did move:** focal +1.2 % (206 px), k1 +12 %.
+  With identical images-in-common this is the naive set's per-frame
+  pp/scale inconsistency being traded into the shared camera. But focal
+  is weakly observable in a near-nadir strip over gentle terrain (f ↔
+  flying-height correlation), so without error bars this is suggestive,
+  not conclusive.
+- **Interpretation for the premise test:** CAC88 is the cleanest cohort —
+  near-centred, near-aligned scans — so a near-null control here says the
+  cohort was forgiving, not that restitution is redundant. The rationale
+  doc's claims that survive untouched: single-camera property *by
+  construction* across arbitrary cohorts (naive cropping only worked
+  because these scans happen to be same-size and centred), and pinned
+  fiducial/pp geometry for downstream absolute orientation. The cohort
+  where the control should separate is CAC80 (two scan-scale regimes —
+  scale is exactly the component a shared-f BA cannot absorb per frame):
+  **run both arms of this experiment on CAC80** when doing that pilot.
