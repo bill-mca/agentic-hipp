@@ -1002,3 +1002,45 @@ harder CAC80 (grain, two scan-scale regimes).
   (`--ImageReader.single_camera 1`), success = convergence with no per-frame
   systematic residual pattern. Then the CAC80 pilot (two scan-scale regimes)
   and `docs/image-restitution-guidelines.md`.
+
+## Session 23 (2026-07-09) — SfM validation of restituted CAC88: PASS
+
+The load-bearing premise test (restituted frames behave as one physical
+camera under SfM self-calibration) ran and passed on the first attempt.
+
+- Docs first: `docs/colmap-sparse-qa-memory.md` — why sparse-only COLMAP
+  fits easily in RAM (streams per-image into SQLite; peak =
+  images-in-flight × working set) and, verified against COLMAP source,
+  how `max_image_size` works: full-res decode → downsample longest side
+  to the cap → SIFT on the small bitmap → `ScaleKeypoints` back to
+  original coordinates. All residuals downstream are therefore in
+  full-resolution pixel units with a ~4.76× coarser precision floor at
+  the 3200 default.
+- Run: `colmap-cpu:4.1.0` container (COLMAP 4.1.0; note 4.x renamed
+  `--SiftExtraction.{use_gpu,num_threads}` → `--FeatureExtraction.*`,
+  `--SiftMatching.use_gpu` → `--FeatureMatching.use_gpu`;
+  `FeatureExtraction.max_image_size` default -1 resolves to 3200 for
+  SIFT). RADIAL single camera, principal point fixed at centre (matches
+  the restitution premise), CPU SIFT ×4 threads, exhaustive match,
+  incremental mapper. Harness:
+  `workspace/CAC88/sfm_qa/run_sparse.sh` + `analyze_residuals.py`
+  (pure-stdlib per-frame residual stats from the TXT model export).
+- Result: one model, **14/14 registered**, 11 377 points, 31 665
+  observations, mean track length 2.78, **mean reproj error 1.28 px**
+  (≈0.27 px at the 3200 px working scale). Per-frame RMS 1.48–1.67 px,
+  cohort σ = 0.054 px, per-frame bias vectors ≈ 0 — **no per-frame
+  systematic pattern**. frame5091 (damaged fiducial, excluded mark) is
+  the highest RMS at +2.3σ but also a strip-end frame with the fewest
+  observations (624); not flagged. Self-calibrated f = 17 656 px,
+  k1 = -0.0115, k2 = +0.0175 (small, plausible for a mapping objective).
+- Runtime ~3.5 min total (extract 3 min / match 8 s / map 28 s), peak
+  RAM a few GB against 62 GiB — the OOM worry was a dense-reconstruction
+  instinct; sparse at the 3200 px extraction default is a different
+  regime (analysis in the doc).
+
+### Next
+- CAC80 pilot (two scan-scale regimes), then
+  `docs/image-restitution-guidelines.md`.
+- Decide whether the COLMAP sparse-QA harness is promoted from
+  `workspace/` into the repo as a QC tool or stays manual.
+- Optional WebODM end-to-end demo (not a QC gate).

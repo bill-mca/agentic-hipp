@@ -74,6 +74,18 @@ between decode and SIFT:
   for the sparse pipeline. (Same-named options exist under dense stereo
   and undistortion; different stages, out of scope here.)
 
+### Option names in COLMAP 4.x
+
+The container (`colmap-cpu:4.1.0`) rejects the historical option names
+used above. In 4.x the extractor-agnostic options moved namespaces:
+`--SiftExtraction.{use_gpu,num_threads,max_image_size}` are now
+`--FeatureExtraction.*`, and `--SiftMatching.use_gpu` is
+`--FeatureMatching.use_gpu`. `FeatureExtraction.max_image_size` defaults
+to **-1**, which resolves per extractor type at runtime
+(`EffMaxImageSize()` in `src/colmap/feature/extractor.cc`): **3200 for
+SIFT**, 1600 for ALIKED — so the effective default is unchanged.
+`ExhaustiveMatching.block_size` kept its name.
+
 ## The memory knobs, biggest first
 
 1. **`--SiftExtraction.max_image_size`** — leave at the 3200 default (or

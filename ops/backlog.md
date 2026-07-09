@@ -374,7 +374,7 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       correctly fingered by the per-mark residuals), excluded from the fit
       via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
       ≤0.0022°. Default gates held without tuning. CAC80 still to do.
-- [ ] **SfM validation of restituted CAC88** — the load-bearing premise
+- [x] **SfM validation of restituted CAC88** — the load-bearing premise
       test; do this before rolling restitution out to other cohorts.
       Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
       extraction with `--ImageReader.single_camera 1` (one shared
@@ -383,9 +383,19 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       per-frame systematic pattern in reprojection residuals. Dense
       reconstruction is NOT needed for this QA (sparse BA is where the
       camera model and residuals live). Memory planning + `max_image_size`
-      mechanics: `docs/colmap-sparse-qa-memory.md`. Afterwards, decide
-      whether the COLMAP harness lives in this repo as a QC tool or stays
-      manual.
+      mechanics: `docs/colmap-sparse-qa-memory.md`.
+      DONE (2026-07-09): **PASS.** COLMAP 4.1.0 (`colmap-cpu:4.1.0`),
+      RADIAL single camera, one model, **14/14 frames registered**, 11.4k
+      points / 31.7k obs, mean reproj error 1.28 px (full-res units;
+      extraction at default 3200 px ⇒ ~0.27 px at working scale).
+      Per-frame RMS 1.48–1.67 px, cohort sd 0.054 px — no outlier frame,
+      no per-frame pattern (frame5091, the damaged-fiducial frame, is
+      highest at +2.3σ but is also a strip-end frame with fewest obs).
+      Self-calibrated f=17656 px, k1=-0.0115, k2=+0.0175. Total runtime
+      ~3.5 min, peak RAM a few GB. Harness + residual analysis:
+      `workspace/CAC88/sfm_qa/{run_sparse.sh,analyze_residuals.py}`
+      (gitignored). Still open: decide whether the COLMAP harness gets
+      promoted into the repo as a QC tool or stays manual.
 - [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
       container) on a restituted cohort as an end-to-end plausibility
       check. Needs camera-parameter override / synthetic EXIF (film scans
