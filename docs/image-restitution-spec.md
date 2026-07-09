@@ -1,6 +1,8 @@
 # Image Restitution — Specification
 
-*Drafted 2026-07-09. Status: spec, not yet implemented.*
+*Drafted 2026-07-09. Status: spec, not yet implemented.
+See `restitution-rationale.md` for why affine-only restitution is the right
+scope and how it hands off to SfM self-calibration.*
 
 ## Purpose
 
