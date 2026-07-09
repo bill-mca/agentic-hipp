@@ -354,6 +354,23 @@ window/mark localization where the pipeline allows.
 Spec: `docs/image-restitution-spec.md` (written 2026-07-09). Goal: close the
 detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
 
+**SfM validation strategy (revised 2026-07-09, progress Session 23):**
+every cohort's SfM QA runs **two arms** through the same sparse-only
+COLMAP pipeline — (A) restituted frames, (B) naive centre-crop control
+(same out_dim/tone/CLAHE, no geometric correction). Reprojection
+residuals gate arm A (convergence, no per-frame systematic pattern =
+SfM-ready); the **cross-arm comparison** is what measures restitution's
+value, and the sharper metric there is the self-calibrated intrinsics
+shift, not the residuals. Lesson from CAC88: on a near-aligned cohort
+the arms are residual-indistinguishable, because BA absorbs per-frame
+rotation (roll), translation (≈pitch/yaw at this FOV) and tiny scale —
+but the naive arm's intrinsics drifted (f +1.2 %, k1 +12 %). Residual
+parity on a clean cohort is therefore expected, not a failure;
+restitution's standing claims are the by-construction single-camera
+property across heterogeneous cohorts and the pinned pp/fiducial
+geometry. CAC80 (two scan-scale regimes — per-frame scale is what a
+shared-focal BA cannot absorb) is the discriminating cohort.
+
 - [x] Implement `hap-canonical` (`src/hap/canonical.py`): Procrustes-align
       detections, derive per-cohort `canonical_coordinates.json`.
       DONE (2026-07-09): generalized Procrustes with NaN-tolerant marks,
@@ -373,14 +390,8 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       the known frame5091 damaged `midside_bottom` FAILed (28 px residual,
       correctly fingered by the per-mark residuals), excluded from the fit
       via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
-      ≤0.0022°. Default gates held without tuning. CAC80 still to do.
-      For the CAC80 SfM QA, run **both arms** (restituted + naive
-      centre-crop control, harness in `workspace/CAC88/sfm_qa_naive/`):
-      on CAC88 the arms were residual-indistinguishable (see progress
-      Session 23) because the scans are near-aligned; CAC80's two
-      scan-scale regimes are exactly what a shared-focal BA cannot
-      absorb per frame, so it's the cohort where restitution should
-      separate from the control.
+      ≤0.0022°. Default gates held without tuning. CAC80 still to do
+      (restitution loop first, then the two-arm SfM QA below).
 - [x] **SfM validation of restituted CAC88** — the load-bearing premise
       test; do this before rolling restitution out to other cohorts.
       Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
@@ -401,8 +412,27 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       Self-calibrated f=17656 px, k1=-0.0115, k2=+0.0175. Total runtime
       ~3.5 min, peak RAM a few GB. Harness + residual analysis:
       `workspace/CAC88/sfm_qa/{run_sparse.sh,analyze_residuals.py}`
-      (gitignored). Still open: decide whether the COLMAP harness gets
-      promoted into the repo as a QC tool or stays manual.
+      (gitignored).
+- [x] Control arm on CAC88 (naive centre-crop, no restitution) — origin
+      of the two-arm strategy above. DONE (2026-07-09): 14/14 registered,
+      residuals statistically identical to arm A (1.280 vs 1.285 px mean,
+      per-frame RMS 1.47–1.64 vs 1.48–1.67 px); intrinsics shifted
+      (f 17862 vs 17656 px, k1 −0.0129 vs −0.0115). Full table in
+      progress Session 23. Harness:
+      `workspace/CAC88/sfm_qa_naive/{make_naive_crop.py,run_sparse_naive.sh}`.
+- [ ] **CAC80 two-arm SfM QA — the discriminating experiment.** After
+      the CAC80 restitution pilot: both arms, same pipeline, compare
+      registration, per-frame RMS uniformity (the two scale regimes
+      should surface as a bimodal per-frame pattern in the naive arm),
+      and the cross-arm intrinsics shift. Expected outcome: arms
+      separate; if they *don't*, that's a real finding against
+      restitution's marginal value for SfM and belongs in
+      `docs/restitution-rationale.md` either way.
+- [ ] Promote the sparse-QA harness from `workspace/` into the repo
+      (e.g. `src/hap/sfm_qa.py` + a runner) once the two-arm protocol
+      stabilizes on CAC80 — it is now a per-cohort QC step, not a one-off.
+      Mind the COLMAP 4.x option renames
+      (`docs/colmap-sparse-qa-memory.md`); pin to `colmap-cpu:4.1.0`.
 - [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
       container) on a restituted cohort as an end-to-end plausibility
       check. Needs camera-parameter override / synthetic EXIF (film scans
