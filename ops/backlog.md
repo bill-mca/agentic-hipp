@@ -363,11 +363,17 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       exclusions), all mark MADs ≤ 0.28 px, frame scale spread 1e-4,
       out_dim 15216; canonical diagonals/angle reproduce the detection
       invariants. `cohorts/CAC88/{restitution,canonical_coordinates}.json`.
-- [ ] Implement `hap-restitute` (`src/hap/restitute.py`): affine to canonical
+- [x] Implement `hap-restitute` (`src/hap/restitute.py`): affine to canonical
       output frame, warp + tone + optional CLAHE, `restitution_qc.csv`,
       mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.
-- [ ] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
+      DONE (2026-07-09): all spec Stage-B features, exit codes 0/1/2 verified.
+- [~] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
       regimes); tune default gates against reality.
+      CAC88 DONE (2026-07-09): **14/14 PASS, exit 0**, one loop iteration —
+      the known frame5091 damaged `midside_bottom` FAILed (28 px residual,
+      correctly fingered by the per-mark residuals), excluded from the fit
+      via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
+      ≤0.0022°. Default gates held without tuning. CAC80 still to do.
 - [ ] **SfM validation of restituted CAC88** — the load-bearing premise
       test; do this before rolling restitution out to other cohorts.
       Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature

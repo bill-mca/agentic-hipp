@@ -954,3 +954,51 @@ harder CAC80 (grain, two scan-scale regimes).
 - Implement `hap-restitute` (Stage B): affine fit to canonical, warp + tone +
   CLAHE, `restitution_qc.csv`, mark-stack QC grids, `sfm_manifest.json`,
   PASS/FLAG/FAIL gates. Then pilot on CAC88 frames end-to-end.
+
+## Session 22 (cont.) — `hap-restitute` implemented + CAC88 restituted end-to-end
+
+### What was built
+- `src/hap/restitute.py` + `hap-restitute` entry point (Stage B of the spec).
+  Per frame: affine (or similarity) fit detected→canonical marks (NaN marks +
+  per-frame `exclude_marks` dropped; `< min_marks` survivors → FAIL, no
+  output), `cv2.warpAffine` straight onto the `out_dim²` canvas at native
+  dtype (bicubic), tone to uint8 (16-bit percentile stretch computed on the
+  *source* frame so the empty canvas corners can't skew it; RGB channel
+  reduction read from the cohort's detection config — new
+  `"detection_config"` key in `restitution.json`), optional CLAHE (default
+  on, clip 2.5), zlib-compressed TIFF out.
+- QC in the same pass: `restitution_qc.csv` (rmse before/after, per-mark
+  residuals, worst mark, scale/rotation/shear decomposition, PASS/FLAG/FAIL
+  vs the spec's default gates), mark-stack grids (post-warp crops at the
+  canonical position — the visual invariant), per-mark residual histograms,
+  before/after RMSE bar chart, ×32 montage, `sfm_manifest.json`
+  (included/excluded with reasons, `--strict` supported). Exit code 0/1/2.
+  "rmse_before" baseline = pure PP-centred crop (translation only), so it
+  measures what the rotation/scale fit actually buys.
+
+### CAC88 pilot — CONVERGED, 14/14 PASS, exit 0 (one loop iteration)
+- First run: 13 PASS + **1 FAIL — frame5091, `midside_bottom` residual
+  28.1 px** (the detection-stage REVIEW frame: damaged emulsion, located to
+  ~18 px). The per-mark residual column pointed at exactly the right mark;
+  the mark-stack grid showed it visibly off the red cross while all other
+  13 frames sat dead-on. Textbook spec-loop case.
+- Added `exclude_marks: {frame5091: [midside_bottom]}` to
+  `cohorts/CAC88/restitution.json` (reason documented in the file), re-ran:
+  **14/14 PASS**, frame5091 rmse 20.1 → 0.20 px on its 7 good marks.
+- Final numbers: rmse_after 0.14–0.41 px (worst single mark 0.78 px,
+  frame5087 corner_tl), |shear| ≤ 0.0022°, scale 0.9999–1.0001. The default
+  gates (1.5/4.0 px etc.) held with a wide margin — no tuning needed on this
+  cohort. rmse_before was 0.6–5.6 px (+20.1 px for 5091), i.e. CAC88 scans
+  are already near-aligned and restitution mostly removes small
+  rotation/translation differences.
+- Montage: all 14 frames consistent orientation/tone, flight-line overlap
+  visible. Output: 14 × 15216² uint8 TIFFs (~3.0 GB zlib) +
+  `sfm_manifest.json` including all 14 frames in
+  `workspace/CAC88/restituted/`.
+
+### Next
+- **SfM validation of restituted CAC88** (the load-bearing premise test):
+  sparse-only COLMAP in bilby's CPU-only container, one shared camera model
+  (`--ImageReader.single_camera 1`), success = convergence with no per-frame
+  systematic residual pattern. Then the CAC80 pilot (two scan-scale regimes)
+  and `docs/image-restitution-guidelines.md`.
