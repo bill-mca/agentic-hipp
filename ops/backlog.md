@@ -361,6 +361,22 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.
 - [ ] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
       regimes); tune default gates against reality.
+- [ ] **SfM validation of restituted CAC88** — the load-bearing premise
+      test; do this before rolling restitution out to other cohorts.
+      Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
+      extraction with `--ImageReader.single_camera 1` (one shared
+      OPENCV/RADIAL camera model), match, map, bundle-adjust. Success
+      criterion per `docs/restitution-rationale.md`: convergence with no
+      per-frame systematic pattern in reprojection residuals. Dense
+      reconstruction is NOT needed for this QA (sparse BA is where the
+      camera model and residuals live). Afterwards, decide whether the
+      COLMAP harness lives in this repo as a QC tool or stays manual.
+- [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
+      container) on a restituted cohort as an end-to-end plausibility
+      check. Needs camera-parameter override / synthetic EXIF (film scans
+      carry none) and GCPs for the ortho to be georeferenced; treat any
+      failure as a downstream-integration finding, not restitution
+      backpressure.
 - [ ] Write `docs/image-restitution-guidelines.md` — the agent skill /
       process definition, mirroring `fiducial-detection-guidelines.md`.
 - [ ] Add `restitution.json` + `canonical_coordinates.json` to each existing
