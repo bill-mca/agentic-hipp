@@ -348,3 +348,20 @@ window/mark localization where the pipeline allows.
       formats forced: RGB channel→gray reduction, 2.3–2.4 GB frame memory
       handling, 16-bit RGB, wide-aspect / portrait / half-res MAP layouts, and
       the CAB/CAE/S/SOC camera characterizations. Commit + push to Gitea.
+
+## Phase 3 — Image restitution (spec'd, not started)
+
+Spec: `docs/image-restitution-spec.md` (written 2026-07-09). Goal: close the
+detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
+
+- [ ] Implement `hap-canonical` (`src/hap/canonical.py`): Procrustes-align
+      detections, derive per-cohort `canonical_coordinates.json`.
+- [ ] Implement `hap-restitute` (`src/hap/restitute.py`): affine to canonical
+      output frame, warp + tone + optional CLAHE, `restitution_qc.csv`,
+      mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.
+- [ ] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
+      regimes); tune default gates against reality.
+- [ ] Write `docs/image-restitution-guidelines.md` — the agent skill /
+      process definition, mirroring `fiducial-detection-guidelines.md`.
+- [ ] Add `restitution.json` + `canonical_coordinates.json` to each existing
+      cohort as the loop is run across the library.
