@@ -374,6 +374,13 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       correctly fingered by the per-mark residuals), excluded from the fit
       via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
       ≤0.0022°. Default gates held without tuning. CAC80 still to do.
+      For the CAC80 SfM QA, run **both arms** (restituted + naive
+      centre-crop control, harness in `workspace/CAC88/sfm_qa_naive/`):
+      on CAC88 the arms were residual-indistinguishable (see progress
+      Session 23) because the scans are near-aligned; CAC80's two
+      scan-scale regimes are exactly what a shared-focal BA cannot
+      absorb per frame, so it's the cohort where restitution should
+      separate from the control.
 - [x] **SfM validation of restituted CAC88** — the load-bearing premise
       test; do this before rolling restitution out to other cohorts.
       Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
