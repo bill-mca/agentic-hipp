@@ -453,11 +453,15 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       section): uncontaminated shared intrinsics + by-construction
       guarantees, not residual improvement. Harness:
       `workspace/CAC80/sfm_qa{,_naive}/` (gitignored).
-- [ ] Promote the sparse-QA harness from `workspace/` into the repo
-      (e.g. `src/hap/sfm_qa.py` + a runner) once the two-arm protocol
-      stabilizes on CAC80 — it is now a per-cohort QC step, not a one-off.
-      Mind the COLMAP 4.x option renames
-      (`docs/colmap-sparse-qa-memory.md`); pin to `colmap-cpu:4.1.0`.
+- [x] ~~Promote the sparse-QA harness from `workspace/` into the repo~~
+      **Decision reversed (2026-07-10):** given the CAC80 finding (BA
+      exterior orientation absorbs the whole per-frame affine, so the
+      two arms never separate on residuals), the harness is NOT a
+      per-cohort QC gate. Parked on side branch **`side/sfm-qa-harness`**
+      (`sfm_qa/` + README) instead of promoting to `src/`. Revisit when
+      we have an image set with a **known camera calibration** — ground
+      truth against which to test the intrinsics-shift claim (the one
+      metric that did separate the arms).
 - [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
       container) on a restituted cohort as an end-to-end plausibility
       check. Needs camera-parameter override / synthetic EXIF (film scans
