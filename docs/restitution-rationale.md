@@ -102,3 +102,51 @@ model shared across all frames of a cohort** converges with tie-point
 reprojection residuals showing no per-frame systematic pattern — i.e. the
 only interior-orientation signal left in the data is the lens itself,
 which is exactly the part SfM is equipped to estimate.
+
+## Empirical results: the two-arm experiments (2026-07-09)
+
+Both pilot cohorts were run through the identical sparse-only COLMAP
+pipeline (RADIAL, `single_camera 1`, PP fixed at centre) in two arms:
+**(A)** restituted frames and **(B)** a naive centre-crop control — same
+out_dim, tone and CLAHE, no geometric correction. Residuals gate arm A;
+the cross-arm comparison measures restitution's marginal value.
+
+| | CAC88 (14 fr, single scan regime) | CAC80 (63 fr, two scale regimes) |
+|---|---|---|
+| registered (A / B) | 14/14 / 14/14 | 63/63 / 63/63 |
+| mean reproj err (A / B) | 1.285 / 1.280 px | 1.301 / 1.292 px |
+| per-frame RMS, cohort σ (A / B) | 0.054 / 0.056 px | 0.072 / 0.080 px |
+| self-cal f (A / B) | 17 656 / 17 862 px (**+1.2 %**) | 16 681 / 16 759 px (**+0.47 %**) |
+| k1 (A / B) | −0.0115 / −0.0129 (**+12 %**) | −0.0102 / −0.0104 (+1.7 %) |
+
+**Arm A passes the success criterion on both cohorts** — full
+registration, single model, no per-frame systematic residual pattern
+(all bias/rms < 0.04, no frame beyond +3σ).
+
+**The arms are residual-indistinguishable on both cohorts** — including
+CAC80, which was expected to be the discriminating case. CAC80's two
+scan-scale regimes (~0.09 % in every mark distance, frames ≤5022 vs
+≥5025) produced **no bimodal per-frame pattern in the naive arm**
+(regime means 1.554 vs 1.581 px, paired per-frame RMS diff
+−0.013 ± 0.042 px). In hindsight the mechanism is clear: over
+near-nadir imagery a per-frame image scale is absorbed almost exactly
+by that frame's estimated flying height (the same f ↔ H correlation as
+caveat 1), just as per-frame rotation is absorbed by camera roll and
+translation by pitch/yaw. **Bundle adjustment with per-frame exterior
+orientation can absorb the entire per-frame affine component**; scan
+affines are invisible to reprojection residuals on any cohort, clean
+or not.
+
+What does *not* wash out is the shared interior orientation: the naive
+arm's self-calibrated intrinsics shifted on both cohorts (f +1.2 % /
++0.47 %, k1 +12 % / +1.7 %) — per-frame inconsistency traded into the
+one estimate downstream products actually depend on, in a parameter
+that is weakly observable (caveat 1) and so cannot be trusted to
+re-absorb it. The revised claim for restitution's SfM value is
+therefore: **not lower residuals, but an uncontaminated shared camera
+model** — plus the by-construction guarantees that don't depend on BA
+at all (single-camera property across heterogeneous cohorts where
+naive cropping isn't even well-defined, and pinned PP/fiducial
+geometry for downstream absolute orientation). Reprojection-residual
+parity between the arms is the expected outcome, not a failure.
+Harnesses: `workspace/{CAC88,CAC80}/sfm_qa{,_naive}/`.

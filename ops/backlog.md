@@ -384,14 +384,23 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       output frame, warp + tone + optional CLAHE, `restitution_qc.csv`,
       mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.
       DONE (2026-07-09): all spec Stage-B features, exit codes 0/1/2 verified.
-- [~] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
+- [x] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
       regimes); tune default gates against reality.
       CAC88 DONE (2026-07-09): **14/14 PASS, exit 0**, one loop iteration —
       the known frame5091 damaged `midside_bottom` FAILed (28 px residual,
       correctly fingered by the per-mark residuals), excluded from the fit
       via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
-      ≤0.0022°. Default gates held without tuning. CAC80 still to do
-      (restitution loop first, then the two-arm SfM QA below).
+      ≤0.0022°. Default gates held without tuning.
+      CAC80 DONE (2026-07-09): canonical from 25/63 frames (38 detection
+      flags excluded), per-mark MAD ≤0.80 px, scale spread 1e-3 = the two
+      scan regimes, out_dim 15216. Restitute run 1: 43 PASS / 1 FLAG /
+      19 FAIL — the FAILs are exactly the 16 detection REVIEW frames + 3
+      near-zero-score WEAK frames. One loop iteration: greedy >3 px
+      residual mark drops (each matches the mark detection QC fingered)
+      → run 2 **58 PASS / 5 FLAG (benign) / 0 FAIL, 63/63 in manifest**,
+      rmse_after 0.23–2.26 px. Default gates held on the grainy cohort
+      too; mark stacks verified visually (excluded corner_bl frames show
+      featureless black terrain at that corner).
 - [x] **SfM validation of restituted CAC88** — the load-bearing premise
       test; do this before rolling restitution out to other cohorts.
       Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
@@ -420,7 +429,7 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       (f 17862 vs 17656 px, k1 −0.0129 vs −0.0115). Full table in
       progress Session 23. Harness:
       `workspace/CAC88/sfm_qa_naive/{make_naive_crop.py,run_sparse_naive.sh}`.
-- [ ] **CAC80 two-arm SfM QA — the discriminating experiment.** After
+- [x] **CAC80 two-arm SfM QA — the discriminating experiment.** After
       the CAC80 restitution pilot: both arms, same pipeline, compare
       registration, per-frame RMS uniformity (the two scale regimes
       should surface as a bimodal per-frame pattern in the naive arm),
@@ -428,6 +437,22 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       separate; if they *don't*, that's a real finding against
       restitution's marginal value for SfM and belongs in
       `docs/restitution-rationale.md` either way.
+      DONE (2026-07-09): **the arms did NOT separate on residuals** —
+      arm A (restituted) 63/63 registered, mean 1.301 px, per-frame RMS
+      1.48–1.75 px σ 0.072, no pattern (PASS); arm B (naive crop) 63/63,
+      1.292 px, σ 0.080; **no bimodal regime pattern in the naive arm**
+      (regime means 1.554 vs 1.581 px; paired diff −0.013 ± 0.042 px).
+      Mechanism, now understood: per-frame scale is absorbed by per-frame
+      flying height (f↔H correlation), like rotation→roll and
+      translation→pitch/yaw — **BA exterior orientation absorbs the whole
+      per-frame affine**, so residual parity holds on *any* cohort. What
+      shifted again is the shared intrinsics (f 16 681→16 759 px +0.47 %,
+      k1 −0.0102→−0.0104): the naive arm trades scan inconsistency into
+      the weakly-observable camera model. Restitution's SfM claim revised
+      in `docs/restitution-rationale.md` (new "Empirical results"
+      section): uncontaminated shared intrinsics + by-construction
+      guarantees, not residual improvement. Harness:
+      `workspace/CAC80/sfm_qa{,_naive}/` (gitignored).
 - [ ] Promote the sparse-QA harness from `workspace/` into the repo
       (e.g. `src/hap/sfm_qa.py` + a runner) once the two-arm protocol
       stabilizes on CAC80 — it is now a per-cohort QC step, not a one-off.

@@ -1085,3 +1085,70 @@ Findings:
   where the control should separate is CAC80 (two scan-scale regimes —
   scale is exactly the component a shared-f BA cannot absorb per frame):
   **run both arms of this experiment on CAC80** when doing that pilot.
+
+## Session 24 (2026-07-09) — CAC80 restitution + the two-arm SfM QA
+
+### CAC80 restitution pilot — converged, 63/63 in manifest
+- `cohorts/CAC80/restitution.json` written (CAC88 recipe, affine,
+  CLAHE 2.5). `hap-canonical`: 25/63 frames used — all 38 detection-flag
+  frames (16 REVIEW + 22 WEAK) auto-excluded — per-mark MAD 0.36–0.80 px,
+  frame scale spread 0.9999–1.0009 (the two scan regimes, visible exactly
+  as characterized), out_dim 15216 (same as CAC88, coincidentally).
+- `hap-restitute` run 1: **43 PASS / 1 FLAG / 19 FAIL**. The FAILs are
+  precisely the detection-stage REVIEW frames plus three WEAK frames with
+  near-zero-score marks (5117 BL 0.00, 5120 BL 0.07, 5031) — the per-mark
+  residual columns fingered the same marks the detection QC did, every
+  time. Loop iteration: greedy drop of >3 px-residual marks with refit
+  (scratch script), cross-checked against FLAGGED_FRAMES.txt; 19 frames
+  got `exclude_marks` (mostly 1–2 marks; frame5001 lost all four
+  low-score corners and rests on its four excellent mid-sides).
+- Run 2: **58 PASS / 5 FLAG / 0 FAIL, exit 1, 63/63 frames in
+  sfm_manifest.json**. FLAGs benign: 5001 = n_marks 4 < 6, the other four
+  sit 1.6–2.3 px rmse (just over the 1.5 px PASS gate) — grainy-film
+  corner noise, not misdetects. rmse_after 0.23–2.26 px. Mark stacks
+  verified visually: every visible mark under the red cross; the excluded
+  corner_bl frames (5117–5121, 5124/5125) show featureless black terrain
+  at that corner, confirming the exclusions were physical, not
+  algorithmic. Default gates held on the grainy cohort — still no tuning
+  needed.
+
+### Two-arm sparse COLMAP QA — arms do NOT separate on residuals
+Identical pipeline both arms (colmap-cpu:4.1.0, RADIAL, single_camera,
+PP fixed): arm A = workspace/CAC80/restituted, arm B = naive centre-crop
+control (same tone/CLAHE, no geometry; built from the manifest frame set).
+
+| metric | restituted | naive crop |
+|---|---|---|
+| registered | 63/63 | 63/63 |
+| points / observations | 49 322 / 139 418 | 49 758 / 140 205 |
+| mean reproj error | 1.301 px | 1.292 px |
+| per-frame RMS mean ± σ | 1.585 ± 0.072 | 1.572 ± 0.080 |
+| regime means (≤5022 / ≥5025) | 1.569 / 1.593 | 1.554 / 1.581 |
+| self-cal f | 16 681 px | 16 759 px (+0.47 %) |
+| k1 / k2 | −0.0102 / +0.0125 | −0.0104 / +0.0125 |
+
+- Arm A **passes the QA gate**: one model, no per-frame pattern (all
+  bias/rms ≤ 0.04, max frame 1.747 px < mean+3σ). Runtime ~25 min/arm
+  (extraction dominates at 63 frames), peak RAM a few GB.
+- **The predicted bimodal scale-regime signature did not appear in the
+  naive arm** (paired per-frame RMS diff −0.013 ± 0.042 px). The
+  prediction was wrong for a clean reason: per-frame image scale is
+  absorbed by per-frame flying height exactly as rotation is absorbed by
+  roll — BA exterior orientation soaks up the *entire* per-frame affine,
+  so residual parity between arms holds on any cohort, not just clean
+  ones. CAC88's "forgiving cohort" interpretation is superseded.
+- The repeatable cross-arm signal is the **shared-intrinsics shift**
+  (CAC88: f +1.2 %, k1 +12 %; CAC80: f +0.47 %, k1 +1.7 %): the naive
+  arm launders per-frame scan inconsistency into the weakly-observable
+  camera model. Rationale doc updated with a new "Empirical results"
+  section and the revised claim: restitution buys an uncontaminated
+  shared camera model + by-construction guarantees (heterogeneous-cohort
+  single-camera property, pinned PP/fiducial geometry), not residual
+  improvement.
+
+### Next
+- Promote the sparse-QA harness into the repo (`src/hap/sfm_qa.py` +
+  runner) — the two-arm protocol is now stable; per the backlog, pin
+  colmap-cpu:4.1.0 and mind the 4.x option renames.
+- `docs/image-restitution-guidelines.md` (process definition).
+- Roll restitution.json/canonical across the remaining cohorts.
