@@ -382,8 +382,10 @@ detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
       criterion per `docs/restitution-rationale.md`: convergence with no
       per-frame systematic pattern in reprojection residuals. Dense
       reconstruction is NOT needed for this QA (sparse BA is where the
-      camera model and residuals live). Afterwards, decide whether the
-      COLMAP harness lives in this repo as a QC tool or stays manual.
+      camera model and residuals live). Memory planning + `max_image_size`
+      mechanics: `docs/colmap-sparse-qa-memory.md`. Afterwards, decide
+      whether the COLMAP harness lives in this repo as a QC tool or stays
+      manual.
 - [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
       container) on a restituted cohort as an end-to-end plausibility
       check. Needs camera-parameter override / synthetic EXIF (film scans
