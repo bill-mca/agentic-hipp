@@ -483,3 +483,128 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       layout, the box that clips rebate without eating image — likely a
       layout-keyed default (corner-vs-midside extent, known rebate width)
       that cohorts inherit. Finalize each on regen + visual inspection.
+
+## Phase 4 — Toolkit hardening (to do)
+
+Purpose: make the toolkit cheap for a *fresh* agent (or human) facing a new
+camera, and hard to misuse quietly. The three rough edges this phase removes:
+config that fails soft (keys silently ignored or defaulted), per-camera
+knowledge living in toolkit source instead of cohort recipes, and a cold start
+that currently requires reading ~10 iteration logs to know where to begin.
+Partial cohorts (MAP451, MAP1716, SVY306/447) are explicitly OUT of scope —
+they stay parked in `BLOCKERS.md` / their characterization notes.
+
+**Phase doctrine — the method-escalation ladder.** Phase-1/2 history shows
+simple beats clever: CAG4054 converged at **iter 0 on CAG67's recipe** with
+zero adaptation; most other films converged on **plain native template chips +
+windowed NCC**; every custom detector in `fiducials.py` (`cross_projection`,
+`dark_cross_projection`, `dark_box_cross`, `box_arm` refine, boundary tracing,
+synthetic chips) exists because ONE specific, documented failure mode defeated
+NCC. The risk as the detector zoo grows is an agent reaching for exotic
+methods first. So every new set must be attempted in this order, and each
+rung's attempt + evidence logged in `iteration_log.md` even when it fails:
+
+1. **Re-use an existing recipe** (iter 0): pick the nearest solved cohort by
+   observable Stage-1 features, run its templates + config unchanged, then
+   re-validate geometrically per the guidelines. Never skip this rung, even
+   when the set "looks new".
+2. **Mint simple native template chips**: one clean frame, one tight crop per
+   mark position, plain windowed NCC + subpixel. Enter this rung only after
+   rung 1 has demonstrably failed on *both* scores and geometry (recorded
+   numbers, not impressions).
+3. **Custom troubleshooting methods**: enter only with rung-2 evidence naming
+   the specific failure mode (e.g. "NCC slides along the long arm: distA std
+   58 px"), and pick the method matched to that failure mode via the triage
+   index. A custom method adopted without a logged rung-1 and rung-2 attempt
+   is a process violation, not a solve.
+
+Tasks (ordered — earlier tasks are the enforcement machinery later ones rely
+on; one task per iteration):
+
+- [ ] **Resolve the dead `reject_threshold` config key.** The `fiducials.py`
+      docstring documents it ("score below which a mark is NaN'd, applied
+      last") and 18 cohort configs carry it (some with `reject_mode`), but
+      nothing in `src/` reads either key — presumably lost in the extraction
+      from the pre-split repo. Determine whether the archived pipeline
+      actually applied it (check the archive repo, and whether published
+      `fiducial_coordinates.csv` files contain NaN'd low-score marks). Then
+      either implement it (NaN marks below threshold after detection, before
+      geometry QC) or strip it from the docstring and all configs. If
+      implemented: re-run one carrier cohort (e.g. CAC80) and diff against the
+      published CSV — the published recipes must keep meaning what they meant
+      when validated. Purpose: a config key the code silently ignores is the
+      exact failure class this phase exists to kill; resolve the live
+      instance before building the guard.
+
+- [ ] **Unknown-key validation + config reference.** Every tool
+      (`hap-fiducials`, `hap-qc`, `hap-qc-visual`, `hap-canonical`,
+      `hap-restitute`) errors on unrecognised top-level config keys at load
+      (shared helper; escape hatch for `_comment`-style keys). Write
+      `docs/config-reference.md` enumerating every consumed key — type,
+      default, which tool/detector reads it — compiled from the `cfg.get()` /
+      `cfg[...]` call sites. Purpose: converts the worst soft failure (a
+      typo'd key silently falling back to a default) into a loud one; this
+      guard would have caught `reject_threshold` the day it went dead.
+
+- [ ] **Machine convergence gate in `hap-qc`.** Encode the guidelines'
+      "Convergence criteria" checklist as per-criterion machine checks —
+      score unimodality / no systematically weak position, opposing-distance
+      spread, intersection-angle spread, corner↔mid-side PP agreement, PP
+      stability — each PASS/FLAG/FAIL with a printed verdict block and exit
+      code 0/1/2, mirroring `hap-restitute`'s existing gate pattern.
+      Tolerances come from the cohort config (next task) with guideline
+      defaults. Purpose: a mistuned config currently produces plausible
+      numbers a reader must interpret; a red FAIL + nonzero exit makes
+      failure loud for Ralph loops and humans alike — and gives the
+      escalation ladder its objective "this rung failed" evidence.
+
+- [ ] **Move per-camera QC tolerances from source into cohort configs.**
+      `qc_visual.py` hardcodes recipe knowledge keyed by set name:
+      `SCORE_FLOOR`, `ANG_TOL_OVERRIDE` (CAGC/CAGC19/CAE3001 mid-side angle
+      wobble), `DIST_TOL`/`ANG_TOL`. Every new camera has meant editing
+      toolkit source ("registered a per-set angle tolerance in
+      hap_qc_visual"), which violates the repo's own recipe-vs-toolkit split.
+      Add a `qc` config block (`score_floor`, `dist_tol_px`, `angle_tol_deg`,
+      per-group overrides), migrate the existing dict entries into the
+      affected cohort configs, keep current values as defaults, and have both
+      `hap-qc-visual` and the new convergence gate read it. Purpose: recipes
+      stay complete and self-contained; toolkit source stays camera-agnostic.
+
+- [ ] **Codify the escalation ladder in
+      `docs/fiducial-detection-guidelines.md`.** Add a normative section
+      (between Stages 1 and 2) stating the three rungs above, the
+      evidence-before-escalation rule, and the logging requirement (failed
+      rungs recorded in `iteration_log.md` with score + geometry numbers).
+      Amend Stage 2 to read "seed from the nearest cohort recipe first;
+      native chips are rung 2" and note that custom detectors must cite the
+      rung-2 failure mode they answer. Cite the worked examples: CAG4054
+      (rung-1 win), S113/CAB2004 (rung-2 wins), MAP long-cross / CAE3001
+      box-arm (justified rung-3 escalations with logged evidence). Purpose:
+      the guidelines are the process definition agents follow — the ladder
+      has to live there, not in a session prompt.
+
+- [ ] **Build the cohort triage index — `cohorts/INDEX.md` +
+      `cohorts/index.json`.** One row per solved cohort: film, camera layout
+      (4/8 marks, corner/mid-side), mark morphology (dark `+`, bright X,
+      reticle-in-circle, ring, dot/tab, notch, boxed `+`), bit depth,
+      channels + channel→gray reduction, preprocess, detection method,
+      seed pointers (config, templates, iteration log). Then a routing
+      section **organized by the ladder**: observable Stage-1 features →
+      nearest rung-1 seed cohorts → rung-2 chip-minting notes for that mark
+      family → historical rung-3 method per documented failure mode. The
+      index must present custom detectors as escalations tied to failure
+      evidence — never as a first-choice menu alongside plain NCC. The
+      machine-readable `index.json` mirrors the table so an agent can query
+      it without parsing prose. Purpose: turns the cold start from "read ~10
+      iteration logs" into "read one table", while structurally enforcing
+      recipe-reuse-first.
+
+- [ ] **(Optional, last) `hap-triage` Stage-1 helper.** One command taking a
+      config-less frame path (or two): prints per-frame dimensions, dtype,
+      channel count, exposure stats (median/percentiles); saves the eight
+      proportional window-region crops as PNGs for visual mark
+      identification; if `cohorts/index.json` exists, prints candidate
+      rung-1 seed cohorts by nearest observable features. Purpose: mechanizes
+      the mechanical half of Stage 1 so the agent spends its judgment on mark
+      morphology and seeding, not on writing throwaway inspection scripts.
+      Explicitly a helper — it suggests, the agent characterizes.
