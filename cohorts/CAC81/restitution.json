@@ -1,11 +1,14 @@
 {
   "_comment": "Restitution recipe for CAC81 (docs/image-restitution-spec.md). 84 frames, 8-mark dark-+ CAC camera, single scan-scale regime but notable per-frame translation and dimension variation (16052-16120).",
+  "_comment_axis_align": "align_axes squares the canonical fiducial rectangle to the pixel grid (default on regardless of this key; set explicitly for clarity). margin=64 carried over from CAC80: same physical camera/cone (Williamson Eagle 9, all three CAC80/81/88 rolls per spurious-sequencer's cohort fingerprinting), so the same rebate-clipping margin applies. Re-tune on visual inspection if CAC81's crop looks off (per-frame dimension variation here is larger than CAC80's).",
   "film": "CAC81",
   "detections_csv": "cohorts/CAC81/fiducial_coordinates.csv",
   "detection_config": "cohorts/CAC81/config.json",
   "canonical": "cohorts/CAC81/canonical_coordinates.json",
   "outdir": "workspace/CAC81/restituted",
   "transform": "affine",
+  "align_axes": true,
+  "margin": 64,
   "min_marks": 4,
   "clahe": {
     "enabled": true,

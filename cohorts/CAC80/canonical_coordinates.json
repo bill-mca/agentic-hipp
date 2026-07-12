@@ -1,42 +1,42 @@
 {
   "film": "CAC80",
-  "out_dim": 15216,
+  "out_dim": 14944,
   "principal_point": [
-    7607.5,
-    7607.5
+    7471.5,
+    7471.5
   ],
   "marks": {
     "corner_tl": [
-      151.709,
-      255.237
+      65.344,
+      69.24
     ],
     "corner_tr": [
-      252.278,
-      15058.153
+      66.316,
+      14872.498
     ],
     "corner_br": [
-      15059.486,
-      14959.129
+      14873.856,
+      14873.1
     ],
     "corner_bl": [
-      14959.728,
-      155.422
+      14873.7,
+      69.057
     ],
     "midside_left": [
-      7559.763,
-      206.214
+      7473.56,
+      70.06
     ],
     "midside_top": [
-      203.523,
-      7657.537
+      67.354,
+      7471.722
     ],
     "midside_right": [
-      7658.958,
-      15010.628
+      7473.149,
+      14874.807
     ],
     "midside_bottom": [
-      15013.796,
-      7558.19
+      14877.96,
+      7472.021
     ]
   },
   "mark_mad_px": {
@@ -91,10 +91,11 @@
     "CAC80_frame5125.tif"
   ],
   "derived": {
-    "date": "2026-07-09",
+    "date": "2026-07-10",
     "detections_csv": "cohorts/CAC80/fiducial_coordinates.csv",
-    "git": "4ae0e36",
-    "margin_px": 150,
+    "git": "d4c2890",
+    "margin_px": 64,
+    "axis_align_deg": 0.3855,
     "frame_scales": {
       "CAC80_frame5003.tif": 1.00003,
       "CAC80_frame5004.tif": 1.000058,
