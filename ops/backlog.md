@@ -472,3 +472,14 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       process definition, mirroring `fiducial-detection-guidelines.md`.
 - [ ] Add `restitution.json` + `canonical_coordinates.json` to each existing
       cohort as the loop is run across the library.
+- [ ] **Per-camera output box sizing.** `hap-canonical` now squares the
+      canonical layout to the pixel grid (`align_axes`, default on) and
+      sizes `out_dim` from the de-rotated fiducial extent + `margin`.
+      The right box, though, is a property of the *camera layout*, not a
+      per-cohort guess: for CAC80 the exposed image runs ~200 px beyond
+      the fiducial rectangle (fiducials sit inside the picture) with only
+      ~15–34 px of rebate, so a fixed `margin` per cohort is a stopgap
+      (CAC80 set to a provisional `margin: 64`). Define, per camera
+      layout, the box that clips rebate without eating image — likely a
+      layout-keyed default (corner-vs-midside extent, known rebate width)
+      that cohorts inherit. Finalize each on regen + visual inspection.

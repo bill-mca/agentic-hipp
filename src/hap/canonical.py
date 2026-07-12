@@ -73,6 +73,51 @@ def apply_sim(pts, s, R, t):
     return s * pts @ R.T + t
 
 
+# Fiducial edges that must be axis-aligned in the output frame: the first list
+# should run horizontally (+x), the second vertically (+y, image-down). Any
+# edge whose two marks are both present contributes to the tilt estimate, so
+# this works for 8-mark, corner-only and midside-only layouts alike.
+_HORIZONTAL_EDGES = [("corner_tl", "corner_tr"), ("corner_bl", "corner_br"),
+                     ("midside_left", "midside_right")]
+_VERTICAL_EDGES = [("corner_tl", "corner_bl"), ("corner_tr", "corner_br"),
+                   ("midside_top", "midside_bottom")]
+
+
+def axis_align_angle(rel, labels):
+    """Tilt (radians) of the canonical layout from square-to-the-pixel-axes.
+
+    The Procrustes reference inherits an arbitrary absolute orientation from
+    its seed frame, so the consensus layout sits at a fixed rotation relative
+    to the output pixel grid. Estimate that rotation from every available
+    fiducial edge (horizontal edges should read angle 0, vertical edges 90),
+    averaged. Rotating ``rel`` by ``-angle`` about the PP makes the fiducial
+    rectangle square to the image boundary; the PP is the rotation centre so
+    it stays put. Returns 0.0 when no edge pair is available.
+    """
+    idx = {l: i for i, l in enumerate(labels)}
+
+    def edge(a, b):
+        if a in idx and b in idx:
+            v = rel[idx[b]] - rel[idx[a]]          # (dy, dx)
+            if not np.isnan(v).any():
+                return v
+        return None
+
+    tilts = []
+    for a, b in _HORIZONTAL_EDGES:
+        v = edge(a, b)
+        if v is not None:
+            tilts.append(np.arctan2(v[0], v[1]))            # ideal 0
+    for a, b in _VERTICAL_EDGES:
+        v = edge(a, b)
+        if v is not None:
+            tilts.append(np.arctan2(v[0], v[1]) - np.pi / 2)  # ideal 0
+    if not tilts:
+        return 0.0
+    tilts = (np.array(tilts) + np.pi) % (2 * np.pi) - np.pi   # wrap near 0
+    return float(np.mean(tilts))
+
+
 def procrustes_align(coords, max_iter=50, tol=1e-4):
     """Generalized Procrustes over coords (n_frames, n_marks, 2), NaN = missing.
 
@@ -158,6 +203,19 @@ def main():
     rel = ref - pp_ref
     mad = np.nanmedian(np.linalg.norm(aligned - ref, axis=2), axis=0)
 
+    # square the layout to the pixel axes: de-rotate about the PP (the origin
+    # of rel) so the fiducial edges are horizontal/vertical. MAD above is a
+    # residual norm and is rotation-invariant, so it is unaffected.
+    align_deg = 0.0
+    if cfg.get("align_axes", True):
+        theta = axis_align_angle(rel, labels)
+        c, s = np.cos(theta), np.sin(theta)
+        rel = rel @ np.array([[c, s], [-s, c]])   # rotate each (y,x) by -theta
+        align_deg = float(np.degrees(theta))
+
+    # box size: from the de-rotated layout so the crop is square and tight.
+    # "margin" is the padding (px) beyond the outermost mark on every side;
+    # per-camera box sizing is TODO (see ops/backlog.md).
     margin = cfg.get("margin", 150)
     out_dim = cfg.get("out_dim") or int(
         np.ceil((np.nanmax(np.abs(rel)) + margin) * 2 / 16) * 16)
@@ -185,6 +243,7 @@ def main():
             "detections_csv": csv_path,
             "git": git,
             "margin_px": margin,
+            "axis_align_deg": round(align_deg, 4),
             "frame_scales": {fn: round(float(s), 6) for fn, (s, _, _)
                              in zip(use.fileName, transforms)},
         },
@@ -200,6 +259,8 @@ def main():
     scales = np.array([s for s, _, _ in transforms])
     print(f"frame scale spread: {scales.min():.6f}–{scales.max():.6f} "
           f"(median {np.median(scales):.6f})")
+    print(f"axis-align: de-rotated layout by {align_deg:+.4f} deg "
+          f"({'off' if not cfg.get('align_axes', True) else 'on'})")
     print(f"out_dim {out_dim}, principal point ({centre}, {centre})")
     print("per-mark MAD (px):")
     for lab, m in zip(labels, mad):
