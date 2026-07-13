@@ -10,8 +10,6 @@
   "outdir": "workspace/CAG67",
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.3,
-  "reject_mode": "absolute_floor",
   "corner_template": "cohorts/CAG67/templates/corner_xcross.tif",
   "corner_expected": {
     "corner_tl": [

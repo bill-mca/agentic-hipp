@@ -24,7 +24,6 @@
   "midside_template_hr": null,
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.3,
   "corner_expected": {
     "corner_tl": [
       0.0488,
@@ -43,6 +42,5 @@
       0.09287
     ]
   },
-  "corner_window_half": 650,
-  "reject_mode": "absolute_floor"
+  "corner_window_half": 650
 }

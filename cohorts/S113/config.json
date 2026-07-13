@@ -55,7 +55,5 @@
       0.5349
     ]
   },
-  "midside_window_half": 320,
-  "reject_threshold": 0.0,
-  "reject_mode": "absolute_floor"
+  "midside_window_half": 320
 }

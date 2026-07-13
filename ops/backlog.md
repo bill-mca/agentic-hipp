@@ -521,7 +521,7 @@ rung's attempt + evidence logged in `iteration_log.md` even when it fails:
 Tasks (ordered — earlier tasks are the enforcement machinery later ones rely
 on; one task per iteration):
 
-- [ ] **Resolve the dead `reject_threshold` config key.** The `fiducials.py`
+- [x] **Resolve the dead `reject_threshold` config key.** The `fiducials.py`
       docstring documents it ("score below which a mark is NaN'd, applied
       last") and 18 cohort configs carry it (some with `reject_mode`), but
       nothing in `src/` reads either key — presumably lost in the extraction
@@ -535,6 +535,26 @@ on; one task per iteration):
       when validated. Purpose: a config key the code silently ignores is the
       exact failure class this phase exists to kill; resolve the live
       instance before building the guard.
+      DONE (2026-07-13): **STRIPPED, not implemented — the key was never
+      live anywhere, ever.** Archive forensics (`bill-mca/hipp` `GA-hap`,
+      `git log -S`): the docstring line was written in the very first
+      pipeline commit (ed3b863, Session 1, whose own message says "no marks
+      rejected") and **no version of any repo ever read either key** — not
+      lost in the split; never implemented. Published-CSV audit across all
+      20 cohorts: **zero NaN'd marks anywhere**, and 71 sub-threshold marks
+      carry live coordinates (CAC80 19 < 0.2, CAC81 51 < 0.3, CAE3001
+      1 < 0.3) → every validated coordinate set is a no-rejection set, so
+      implementing would have changed validated outputs. (Upstream HIPP's
+      `nan_low_scoring_fiducial_matches` — median-relative, different
+      semantics — is never called by the toolkit either.) Removed the keys
+      from 18 configs + 4 template manifests + docstring +
+      `template-manifests.md` schema; rewrote the guidelines'
+      "tune the rejection threshold last" paragraph to the actual design
+      (report all scores; QC flags weak marks; exclusions live downstream in
+      canonical/`exclude_marks` where they're recorded); annotated the 4
+      cohort narrative docs naming the key. Verified: full CAC88 re-run on
+      the stripped config is **bit-identical** to the published CSV
+      (max abs diff 0.0).
 
 - [ ] **Unknown-key validation + config reference.** Every tool
       (`hap-fiducials`, `hap-qc`, `hap-qc-visual`, `hap-canonical`,

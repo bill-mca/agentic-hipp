@@ -70,7 +70,6 @@
   "midside_template": "cohorts/CAC80/templates/midside_plus.tif",
   "preprocess": "blackhat:25:2.5",
   "subpixel": true,
-  "reject_threshold": 0.2,
   "corner_expected": {
     "corner_tl": [
       0.03726,
@@ -108,6 +107,5 @@
     ]
   },
   "corner_window_half": 160,
-  "midside_window_half": 160,
-  "reject_mode": "absolute_floor"
+  "midside_window_half": 160
 }

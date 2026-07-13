@@ -1152,3 +1152,68 @@ control (same tone/CLAHE, no geometry; built from the manifest frame set).
   colmap-cpu:4.1.0 and mind the 4.x option renames.
 - `docs/image-restitution-guidelines.md` (process definition).
 - Roll restitution.json/canonical across the remaining cohorts.
+
+## Session 25 (2026-07-13) — Phase 4 task 1: the dead `reject_threshold` key — STRIPPED
+
+(Note: the 2026-07-10/13 work — CAC81 canonical + restitution, `align_axes`,
+sparse-QA-harness reversal, Phase-4 backlog — was committed with narratives in
+the backlog but no progress entries; see git log f8fb37a..25888fc.)
+
+First Phase-4 hardening task: resolve the config key the code silently
+ignores. Verdict: **strip it — it was never live anywhere, ever.**
+
+### Forensics
+- **Archive (`bill-mca/hipp` branch `GA-hap`):** `git log -S reject_threshold`
+  over the code paths returns exactly one commit — ed3b863 (Session 1), which
+  *introduced the docstring line with no implementation*. No later commit of
+  `scripts/hap_fiducials.py` (6 total) ever read `reject_threshold` or
+  `reject_mode`. The Session-1 commit message itself says "Rejection
+  threshold 0.30 absolute floor; **no marks rejected**". So the key was not
+  lost in the repo split — it was documentation for code that was never
+  written, present from day one.
+- **Published-CSV audit (all 20 cohorts with CSVs):** zero NaN coordinate
+  cells anywhere; **71 marks score below their cohort's configured threshold
+  yet carry live coordinates** (CAC80: 19 < 0.2, CAC81: 51 < 0.3, CAE3001:
+  1 < 0.3). Every published, validated coordinate set is a no-rejection set.
+- **Upstream HIPP** does ship `hipp.core.nan_low_scoring_fiducial_matches`
+  (median-relative, not an absolute floor — different semantics from the
+  `"absolute_floor"` the configs claimed), but the toolkit never calls it.
+  The guidelines' "tune the rejection threshold last" section described this
+  function; agents then faithfully copied the placebo key from config to
+  config for 18 cohorts and even "tuned" it in iteration logs (AUSC91).
+
+### Why strip rather than implement
+Implementing as documented would NaN 19 CAC80 + 51 CAC81 marks and change
+validated published artifacts — exactly what the task forbids. And the
+validated design already handles weak scores elsewhere, with provenance:
+`hap-qc`/`hap-qc-visual` flag them; exclusion decisions are recorded
+downstream (canonical fit frame exclusions, `exclude_marks` in
+`restitution.json`). CAC80's sub-threshold marks are precisely the ones the
+restitution loop excluded by name. A silent NaN inside detection would be
+*less* auditable than what the pipeline actually does.
+
+### Changes
+- Removed `reject_threshold` + `reject_mode` from **18 cohort configs** and
+  **4 template manifests** (CAC80/81/88, SO345); removed the docstring line
+  from `fiducials.py` (replaced with a note stating rejection is deliberately
+  not applied at detection and where exclusions actually live); removed the
+  two lines from the `template-manifests.md` schema example.
+- Rewrote the guidelines' Stage-4 "tune the rejection threshold last"
+  paragraph → "do not reject marks by score at detection time", describing
+  the real flag-then-exclude-downstream flow.
+- Annotated the four narrative docs that named the key as recipe
+  (AUSC91 iteration log; CAB2004/CAC2635/CAC8719 characterizations) so a
+  fresh agent doesn't copy it back.
+
+### Verification
+Full `hap-fiducials` re-run of CAC88 on the stripped config:
+`fiducial_coordinates.csv` **bit-identical** to the published cohort CSV
+(columns, rows, max abs numeric diff 0.0). All 22 edited JSON files parse;
+semantic diff confirmed removal-only. `grep -r reject_` over `src/` +
+configs: clean.
+
+### Next
+- Phase 4 task 2: unknown-key validation + `docs/config-reference.md` — the
+  guard that would have caught this the day it went dead. (The audit script
+  pattern from this session — parse configs, cross-check against `cfg.get()`
+  call sites — is half of that task's compilation work.)

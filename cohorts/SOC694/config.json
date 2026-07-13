@@ -30,7 +30,5 @@
       0.1199
     ]
   },
-  "corner_window_half": 400,
-  "reject_threshold": 0.0,
-  "reject_mode": "absolute_floor"
+  "corner_window_half": 400
 }

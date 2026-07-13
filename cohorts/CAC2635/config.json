@@ -11,8 +11,6 @@
   "channel": null,
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.3,
-  "reject_mode": "absolute_floor",
   "corner_template": "cohorts/CAC2635/templates/corner_reticle_native.tif",
   "corner_expected": {
     "corner_tl": [

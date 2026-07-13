@@ -25,8 +25,10 @@ mid-side-only** camera:
   of each finger was pinned by a **run-length protrusion finder** (extreme edge
   position that begins a solid ≥18 px foreground run, so a real finger counts
   but rebate speckle/scratches do not). `build_cab2004.py`.
-- **NCC, raw preprocess**, `midside_window_half=360`, `reject_threshold=0.3`
-  (absolute floor). The finger+notch pattern is distinctive in both axes, so
+- **NCC, raw preprocess**, `midside_window_half=360`. (`reject_threshold=0.3`
+  appeared in the config at the time but was never implemented — no marks were
+  rejected; the dead key was removed 2026-07-13.)
+  The finger+notch pattern is distinctive in both axes, so
   the match locks well without the slide problem. Reference is the chip centre
   (~finger tip): a fixed common-mode offset that cancels in the cross-frame
   invariants. Windows re-centred to median fractions after the first pass.

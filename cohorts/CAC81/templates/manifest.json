@@ -5,8 +5,6 @@
   "polarity": "dark-on-light",
   "preprocess": "blackhat:25:2.5",
   "subpixel": true,
-  "reject_threshold": 0.3,
-  "reject_mode": "absolute_floor",
   "marks": {
     "corner": {
       "count": 4,
