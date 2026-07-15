@@ -27,7 +27,9 @@ mid-side tabs.
   latches onto bright terrain streaks and the instrument dials). Each tab apex
   was **pinned visually** on the seed frame, then cut as a native per-position
   chip; NCC then locks the local tab appearance robustly across all 5 frames
-  (`midside_window_half=300`, raw). `reject_threshold=0.3`.
+  (`midside_window_half=300`, raw). (`reject_threshold=0.3` appeared in the
+  config at the time but was never implemented — no marks were rejected; the
+  dead key was removed 2026-07-13.)
 
 ## Result — CONVERGED (0 flags, 5/5 OK)
 - Corner diagonals: A 19996.5 ± 1.6 px, B 19993.1 ± 1.5 px (range 0.02 % — the

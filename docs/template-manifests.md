@@ -40,8 +40,6 @@ the best starting point for a new CAC film (CAC81 reused CAC80's directly).
   "polarity": "dark-on-light",
   "preprocess": "blackhat:25",      // pass verbatim to hap_fiducials preprocess
   "subpixel": true,
-  "reject_threshold": 0.12,          // absolute NCC floor
-  "reject_mode": "absolute_floor",
   "marks": {
     "corner":  { "count": 4, "template": "corner_plus.tif",
                  "window_half": 180, "expected_fractions": { "corner_tl": [fy,fx], ... } },

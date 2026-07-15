@@ -11,8 +11,6 @@
   "channel": null,
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.3,
-  "reject_mode": "absolute_floor",
   "midside_templates": {
     "midside_top": "cohorts/CAB2004/templates/midside_top.tif",
     "midside_bottom": "cohorts/CAB2004/templates/midside_bottom.tif",

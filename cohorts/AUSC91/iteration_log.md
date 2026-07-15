@@ -57,10 +57,11 @@ terrain (`qc/explore/cmp_*.png`).
 - **Geometry (final, 5 frames):** L–R 18562 px (std 1.1), T–B 19030 px
   (std 3.3), angle 89.948° ± 0.006°, PP std ~5.5 px. All 5 frames pass Stage-6
   visual closeups (`qc/closeups/`); 0 flagged.
-- **Rejection threshold:** absolute floor **0.0** (config `reject_threshold`) —
-  no marks are anywhere near garbage (min score 0.86), so no cut is needed;
-  geometry is the acceptance test. A valley-seated threshold is moot with a
-  single tight true-match mode per position.
+- **Rejection threshold:** none — no marks are anywhere near garbage (min
+  score 0.86), so no cut is needed; geometry is the acceptance test. A
+  valley-seated threshold is moot with a single tight true-match mode per
+  position. (The config carried `reject_threshold: 0.0` at the time, but the
+  key was never implemented and was removed 2026-07-13.)
 
 ## Flagged individual problem marks
 

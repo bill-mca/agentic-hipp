@@ -1,0 +1,40 @@
+{
+  "_comment": "Restitution recipe for CAC80 (docs/image-restitution-spec.md). 63 frames, 8-mark dark-+ CAC camera, grainy low-contrast film with TWO scan-scale regimes (frames <=5022 vs >=5025, ~0.09% = ~18 px in every mark distance) - the discriminating cohort for the two-arm SfM QA. hap-canonical's GPA scale normalization is what lets the two regimes share one canonical geometry.",
+  "_comment_axis_align": "align_axes squares the canonical fiducial rectangle to the pixel grid (removes the ~0.386 deg tilt the Procrustes reference inherited from its seed frame); default on. margin=64 is PROVISIONAL: the exposed image runs to the canvas edge with only ~15-34 px of rebate, so this trims ~86 px/side off the default-150 box to reliably clip that strip while staying ~140 px inside the picture. Per-camera box sizing is TODO (ops/backlog.md); tune on regen + visual inspection.",
+  "film": "CAC80",
+  "detections_csv": "cohorts/CAC80/fiducial_coordinates.csv",
+  "detection_config": "cohorts/CAC80/config.json",
+  "canonical": "cohorts/CAC80/canonical_coordinates.json",
+  "outdir": "workspace/CAC80/restituted",
+  "transform": "affine",
+  "align_axes": true,
+  "margin": 64,
+  "min_marks": 4,
+  "clahe": {
+    "enabled": true,
+    "clip_limit": 2.5
+  },
+  "exclude_frames": [],
+  "exclude_marks": {
+    "_comment": "Run-1 QC loop (2026-07-09): the 19 FAIL + FLAG frames are the detection-stage REVIEW frames (grainy low-contrast film -> misdetected corner/mid-side marks) plus three WEAK frames with near-zero-score marks. Per frame, marks with fit residual > 3 px were dropped greedily with refit; every drop agrees with the mark the detection QC fingered (FLAGGED_FRAMES.txt). frame5001: all four corners are low-score misdetections (scores 0.15-0.37, rmse_before 37 px); the fit rests on its four mid-sides, which are the reliable CAC80 marks. frame5118 keeps 5 marks at rmse 2.3 px -> FLAG, retained in the manifest.",
+    "CAC80_frame5001.tif": ["corner_bl", "corner_br", "corner_tl", "corner_tr"],
+    "CAC80_frame5006.tif": ["corner_tl"],
+    "CAC80_frame5027.tif": ["corner_tr"],
+    "CAC80_frame5029.tif": ["corner_tl"],
+    "CAC80_frame5031.tif": ["corner_tr"],
+    "CAC80_frame5032.tif": ["corner_tr", "corner_tl"],
+    "CAC80_frame5036.tif": ["corner_tr"],
+    "CAC80_frame5043.tif": ["midside_top"],
+    "CAC80_frame5105.tif": ["corner_bl"],
+    "CAC80_frame5109.tif": ["corner_bl"],
+    "CAC80_frame5110.tif": ["midside_bottom"],
+    "CAC80_frame5111.tif": ["midside_bottom"],
+    "CAC80_frame5117.tif": ["corner_bl"],
+    "CAC80_frame5118.tif": ["midside_bottom", "corner_tl", "midside_right"],
+    "CAC80_frame5119.tif": ["corner_bl", "midside_left"],
+    "CAC80_frame5120.tif": ["corner_bl"],
+    "CAC80_frame5121.tif": ["corner_bl"],
+    "CAC80_frame5124.tif": ["midside_left", "midside_bottom"],
+    "CAC80_frame5125.tif": ["midside_right", "corner_bl"]
+  }
+}

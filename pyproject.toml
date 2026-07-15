@@ -30,6 +30,8 @@ dependencies = [
 
 [project.scripts]
 hap-fiducials = "hap.fiducials:main"
+hap-canonical = "hap.canonical:main"
+hap-restitute = "hap.restitute:main"
 hap-qc = "hap.qc:main"
 hap-qc-visual = "hap.qc_visual:main"
 

@@ -11,8 +11,6 @@
   "channel": null,
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.3,
-  "reject_mode": "absolute_floor",
   "midside_refine": "box_arm",
   "box_arm": {
     "perp_half": 70,

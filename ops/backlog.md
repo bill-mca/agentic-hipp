@@ -348,3 +348,283 @@ window/mark localization where the pipeline allows.
       formats forced: RGB channel→gray reduction, 2.3–2.4 GB frame memory
       handling, 16-bit RGB, wide-aspect / portrait / half-res MAP layouts, and
       the CAB/CAE/S/SOC camera characterizations. Commit + push to Gitea.
+
+## Phase 3 — Image restitution (spec'd, not started)
+
+Spec: `docs/image-restitution-spec.md` (written 2026-07-09). Goal: close the
+detection → SfM gap with two config-driven CLIs and a QC-backpressure loop.
+
+**SfM validation strategy (revised 2026-07-09, progress Session 23):**
+every cohort's SfM QA runs **two arms** through the same sparse-only
+COLMAP pipeline — (A) restituted frames, (B) naive centre-crop control
+(same out_dim/tone/CLAHE, no geometric correction). Reprojection
+residuals gate arm A (convergence, no per-frame systematic pattern =
+SfM-ready); the **cross-arm comparison** is what measures restitution's
+value, and the sharper metric there is the self-calibrated intrinsics
+shift, not the residuals. Lesson from CAC88: on a near-aligned cohort
+the arms are residual-indistinguishable, because BA absorbs per-frame
+rotation (roll), translation (≈pitch/yaw at this FOV) and tiny scale —
+but the naive arm's intrinsics drifted (f +1.2 %, k1 +12 %). Residual
+parity on a clean cohort is therefore expected, not a failure;
+restitution's standing claims are the by-construction single-camera
+property across heterogeneous cohorts and the pinned pp/fiducial
+geometry. CAC80 (two scan-scale regimes — per-frame scale is what a
+shared-focal BA cannot absorb) is the discriminating cohort.
+
+- [x] Implement `hap-canonical` (`src/hap/canonical.py`): Procrustes-align
+      detections, derive per-cohort `canonical_coordinates.json`.
+      DONE (2026-07-09): generalized Procrustes with NaN-tolerant marks,
+      reference scale pinned to the cohort median frame scale, per-mark
+      median + MAD, PP-centred out_dim canvas. Run on **CAC88 first**
+      (better-quality set than CAC80): 10/14 frames used (4 detection-flag
+      exclusions), all mark MADs ≤ 0.28 px, frame scale spread 1e-4,
+      out_dim 15216; canonical diagonals/angle reproduce the detection
+      invariants. `cohorts/CAC88/{restitution,canonical_coordinates}.json`.
+- [x] Implement `hap-restitute` (`src/hap/restitute.py`): affine to canonical
+      output frame, warp + tone + optional CLAHE, `restitution_qc.csv`,
+      mark-stack QC grids, `sfm_manifest.json`, PASS/FLAG/FAIL exit codes.
+      DONE (2026-07-09): all spec Stage-B features, exit codes 0/1/2 verified.
+- [x] Pilot on CAC88 (small set), then CAC80 (tests the two scan-scale
+      regimes); tune default gates against reality.
+      CAC88 DONE (2026-07-09): **14/14 PASS, exit 0**, one loop iteration —
+      the known frame5091 damaged `midside_bottom` FAILed (28 px residual,
+      correctly fingered by the per-mark residuals), excluded from the fit
+      via `exclude_marks`, re-run → rmse_after 0.14–0.41 px, shear
+      ≤0.0022°. Default gates held without tuning.
+      CAC80 DONE (2026-07-09): canonical from 25/63 frames (38 detection
+      flags excluded), per-mark MAD ≤0.80 px, scale spread 1e-3 = the two
+      scan regimes, out_dim 15216. Restitute run 1: 43 PASS / 1 FLAG /
+      19 FAIL — the FAILs are exactly the 16 detection REVIEW frames + 3
+      near-zero-score WEAK frames. One loop iteration: greedy >3 px
+      residual mark drops (each matches the mark detection QC fingered)
+      → run 2 **58 PASS / 5 FLAG (benign) / 0 FAIL, 63/63 in manifest**,
+      rmse_after 0.23–2.26 px. Default gates held on the grainy cohort
+      too; mark stacks verified visually (excluded corner_bl frames show
+      featureless black terrain at that corner).
+- [x] **SfM validation of restituted CAC88** — the load-bearing premise
+      test; do this before rolling restitution out to other cohorts.
+      Sparse-only COLMAP in bilby's CPU-only COLMAP container: feature
+      extraction with `--ImageReader.single_camera 1` (one shared
+      OPENCV/RADIAL camera model), match, map, bundle-adjust. Success
+      criterion per `docs/restitution-rationale.md`: convergence with no
+      per-frame systematic pattern in reprojection residuals. Dense
+      reconstruction is NOT needed for this QA (sparse BA is where the
+      camera model and residuals live). Memory planning + `max_image_size`
+      mechanics: `docs/colmap-sparse-qa-memory.md`.
+      DONE (2026-07-09): **PASS.** COLMAP 4.1.0 (`colmap-cpu:4.1.0`),
+      RADIAL single camera, one model, **14/14 frames registered**, 11.4k
+      points / 31.7k obs, mean reproj error 1.28 px (full-res units;
+      extraction at default 3200 px ⇒ ~0.27 px at working scale).
+      Per-frame RMS 1.48–1.67 px, cohort sd 0.054 px — no outlier frame,
+      no per-frame pattern (frame5091, the damaged-fiducial frame, is
+      highest at +2.3σ but is also a strip-end frame with fewest obs).
+      Self-calibrated f=17656 px, k1=-0.0115, k2=+0.0175. Total runtime
+      ~3.5 min, peak RAM a few GB. Harness + residual analysis:
+      `workspace/CAC88/sfm_qa/{run_sparse.sh,analyze_residuals.py}`
+      (gitignored).
+- [x] Control arm on CAC88 (naive centre-crop, no restitution) — origin
+      of the two-arm strategy above. DONE (2026-07-09): 14/14 registered,
+      residuals statistically identical to arm A (1.280 vs 1.285 px mean,
+      per-frame RMS 1.47–1.64 vs 1.48–1.67 px); intrinsics shifted
+      (f 17862 vs 17656 px, k1 −0.0129 vs −0.0115). Full table in
+      progress Session 23. Harness:
+      `workspace/CAC88/sfm_qa_naive/{make_naive_crop.py,run_sparse_naive.sh}`.
+- [x] **CAC80 two-arm SfM QA — the discriminating experiment.** After
+      the CAC80 restitution pilot: both arms, same pipeline, compare
+      registration, per-frame RMS uniformity (the two scale regimes
+      should surface as a bimodal per-frame pattern in the naive arm),
+      and the cross-arm intrinsics shift. Expected outcome: arms
+      separate; if they *don't*, that's a real finding against
+      restitution's marginal value for SfM and belongs in
+      `docs/restitution-rationale.md` either way.
+      DONE (2026-07-09): **the arms did NOT separate on residuals** —
+      arm A (restituted) 63/63 registered, mean 1.301 px, per-frame RMS
+      1.48–1.75 px σ 0.072, no pattern (PASS); arm B (naive crop) 63/63,
+      1.292 px, σ 0.080; **no bimodal regime pattern in the naive arm**
+      (regime means 1.554 vs 1.581 px; paired diff −0.013 ± 0.042 px).
+      Mechanism, now understood: per-frame scale is absorbed by per-frame
+      flying height (f↔H correlation), like rotation→roll and
+      translation→pitch/yaw — **BA exterior orientation absorbs the whole
+      per-frame affine**, so residual parity holds on *any* cohort. What
+      shifted again is the shared intrinsics (f 16 681→16 759 px +0.47 %,
+      k1 −0.0102→−0.0104): the naive arm trades scan inconsistency into
+      the weakly-observable camera model. Restitution's SfM claim revised
+      in `docs/restitution-rationale.md` (new "Empirical results"
+      section): uncontaminated shared intrinsics + by-construction
+      guarantees, not residual improvement. Harness:
+      `workspace/CAC80/sfm_qa{,_naive}/` (gitignored).
+- [x] ~~Promote the sparse-QA harness from `workspace/` into the repo~~
+      **Decision reversed (2026-07-10):** given the CAC80 finding (BA
+      exterior orientation absorbs the whole per-frame affine, so the
+      two arms never separate on residuals), the harness is NOT a
+      per-cohort QC gate. Parked on side branch **`side/sfm-qa-harness`**
+      (`sfm_qa/` + README) instead of promoting to `src/`. Revisit when
+      we have an image set with a **known camera calibration** — ground
+      truth against which to test the intrinsics-shift claim (the one
+      metric that did separate the arms).
+- [ ] Optional demo, not a QC gate: one-off WebODM ortho run (bilby's
+      container) on a restituted cohort as an end-to-end plausibility
+      check. Needs camera-parameter override / synthetic EXIF (film scans
+      carry none) and GCPs for the ortho to be georeferenced; treat any
+      failure as a downstream-integration finding, not restitution
+      backpressure.
+- [ ] Write `docs/image-restitution-guidelines.md` — the agent skill /
+      process definition, mirroring `fiducial-detection-guidelines.md`.
+- [ ] Add `restitution.json` + `canonical_coordinates.json` to each existing
+      cohort as the loop is run across the library.
+- [ ] **Per-camera output box sizing.** `hap-canonical` now squares the
+      canonical layout to the pixel grid (`align_axes`, default on) and
+      sizes `out_dim` from the de-rotated fiducial extent + `margin`.
+      The right box, though, is a property of the *camera layout*, not a
+      per-cohort guess: for CAC80 the exposed image runs ~200 px beyond
+      the fiducial rectangle (fiducials sit inside the picture) with only
+      ~15–34 px of rebate, so a fixed `margin` per cohort is a stopgap
+      (CAC80 set to a provisional `margin: 64`). Define, per camera
+      layout, the box that clips rebate without eating image — likely a
+      layout-keyed default (corner-vs-midside extent, known rebate width)
+      that cohorts inherit. Finalize each on regen + visual inspection.
+
+## Phase 4 — Toolkit hardening (to do)
+
+Purpose: make the toolkit cheap for a *fresh* agent (or human) facing a new
+camera, and hard to misuse quietly. The three rough edges this phase removes:
+config that fails soft (keys silently ignored or defaulted), per-camera
+knowledge living in toolkit source instead of cohort recipes, and a cold start
+that currently requires reading ~10 iteration logs to know where to begin.
+Partial cohorts (MAP451, MAP1716, SVY306/447) are explicitly OUT of scope —
+they stay parked in `BLOCKERS.md` / their characterization notes.
+
+**Phase doctrine — the method-escalation ladder.** Phase-1/2 history shows
+simple beats clever: CAG4054 converged at **iter 0 on CAG67's recipe** with
+zero adaptation; most other films converged on **plain native template chips +
+windowed NCC**; every custom detector in `fiducials.py` (`cross_projection`,
+`dark_cross_projection`, `dark_box_cross`, `box_arm` refine, boundary tracing,
+synthetic chips) exists because ONE specific, documented failure mode defeated
+NCC. The risk as the detector zoo grows is an agent reaching for exotic
+methods first. So every new set must be attempted in this order, and each
+rung's attempt + evidence logged in `iteration_log.md` even when it fails:
+
+1. **Re-use an existing recipe** (iter 0): pick the nearest solved cohort by
+   observable Stage-1 features, run its templates + config unchanged, then
+   re-validate geometrically per the guidelines. Never skip this rung, even
+   when the set "looks new".
+2. **Mint simple native template chips**: one clean frame, one tight crop per
+   mark position, plain windowed NCC + subpixel. Enter this rung only after
+   rung 1 has demonstrably failed on *both* scores and geometry (recorded
+   numbers, not impressions).
+3. **Custom troubleshooting methods**: enter only with rung-2 evidence naming
+   the specific failure mode (e.g. "NCC slides along the long arm: distA std
+   58 px"), and pick the method matched to that failure mode via the triage
+   index. A custom method adopted without a logged rung-1 and rung-2 attempt
+   is a process violation, not a solve.
+
+Tasks (ordered — earlier tasks are the enforcement machinery later ones rely
+on; one task per iteration):
+
+- [x] **Resolve the dead `reject_threshold` config key.** The `fiducials.py`
+      docstring documents it ("score below which a mark is NaN'd, applied
+      last") and 18 cohort configs carry it (some with `reject_mode`), but
+      nothing in `src/` reads either key — presumably lost in the extraction
+      from the pre-split repo. Determine whether the archived pipeline
+      actually applied it (check the archive repo, and whether published
+      `fiducial_coordinates.csv` files contain NaN'd low-score marks). Then
+      either implement it (NaN marks below threshold after detection, before
+      geometry QC) or strip it from the docstring and all configs. If
+      implemented: re-run one carrier cohort (e.g. CAC80) and diff against the
+      published CSV — the published recipes must keep meaning what they meant
+      when validated. Purpose: a config key the code silently ignores is the
+      exact failure class this phase exists to kill; resolve the live
+      instance before building the guard.
+      DONE (2026-07-13): **STRIPPED, not implemented — the key was never
+      live anywhere, ever.** Archive forensics (`bill-mca/hipp` `GA-hap`,
+      `git log -S`): the docstring line was written in the very first
+      pipeline commit (ed3b863, Session 1, whose own message says "no marks
+      rejected") and **no version of any repo ever read either key** — not
+      lost in the split; never implemented. Published-CSV audit across all
+      20 cohorts: **zero NaN'd marks anywhere**, and 71 sub-threshold marks
+      carry live coordinates (CAC80 19 < 0.2, CAC81 51 < 0.3, CAE3001
+      1 < 0.3) → every validated coordinate set is a no-rejection set, so
+      implementing would have changed validated outputs. (Upstream HIPP's
+      `nan_low_scoring_fiducial_matches` — median-relative, different
+      semantics — is never called by the toolkit either.) Removed the keys
+      from 18 configs + 4 template manifests + docstring +
+      `template-manifests.md` schema; rewrote the guidelines'
+      "tune the rejection threshold last" paragraph to the actual design
+      (report all scores; QC flags weak marks; exclusions live downstream in
+      canonical/`exclude_marks` where they're recorded); annotated the 4
+      cohort narrative docs naming the key. Verified: full CAC88 re-run on
+      the stripped config is **bit-identical** to the published CSV
+      (max abs diff 0.0).
+
+- [ ] **Unknown-key validation + config reference.** Every tool
+      (`hap-fiducials`, `hap-qc`, `hap-qc-visual`, `hap-canonical`,
+      `hap-restitute`) errors on unrecognised top-level config keys at load
+      (shared helper; escape hatch for `_comment`-style keys). Write
+      `docs/config-reference.md` enumerating every consumed key — type,
+      default, which tool/detector reads it — compiled from the `cfg.get()` /
+      `cfg[...]` call sites. Purpose: converts the worst soft failure (a
+      typo'd key silently falling back to a default) into a loud one; this
+      guard would have caught `reject_threshold` the day it went dead.
+
+- [ ] **Machine convergence gate in `hap-qc`.** Encode the guidelines'
+      "Convergence criteria" checklist as per-criterion machine checks —
+      score unimodality / no systematically weak position, opposing-distance
+      spread, intersection-angle spread, corner↔mid-side PP agreement, PP
+      stability — each PASS/FLAG/FAIL with a printed verdict block and exit
+      code 0/1/2, mirroring `hap-restitute`'s existing gate pattern.
+      Tolerances come from the cohort config (next task) with guideline
+      defaults. Purpose: a mistuned config currently produces plausible
+      numbers a reader must interpret; a red FAIL + nonzero exit makes
+      failure loud for Ralph loops and humans alike — and gives the
+      escalation ladder its objective "this rung failed" evidence.
+
+- [ ] **Move per-camera QC tolerances from source into cohort configs.**
+      `qc_visual.py` hardcodes recipe knowledge keyed by set name:
+      `SCORE_FLOOR`, `ANG_TOL_OVERRIDE` (CAGC/CAGC19/CAE3001 mid-side angle
+      wobble), `DIST_TOL`/`ANG_TOL`. Every new camera has meant editing
+      toolkit source ("registered a per-set angle tolerance in
+      hap_qc_visual"), which violates the repo's own recipe-vs-toolkit split.
+      Add a `qc` config block (`score_floor`, `dist_tol_px`, `angle_tol_deg`,
+      per-group overrides), migrate the existing dict entries into the
+      affected cohort configs, keep current values as defaults, and have both
+      `hap-qc-visual` and the new convergence gate read it. Purpose: recipes
+      stay complete and self-contained; toolkit source stays camera-agnostic.
+
+- [ ] **Codify the escalation ladder in
+      `docs/fiducial-detection-guidelines.md`.** Add a normative section
+      (between Stages 1 and 2) stating the three rungs above, the
+      evidence-before-escalation rule, and the logging requirement (failed
+      rungs recorded in `iteration_log.md` with score + geometry numbers).
+      Amend Stage 2 to read "seed from the nearest cohort recipe first;
+      native chips are rung 2" and note that custom detectors must cite the
+      rung-2 failure mode they answer. Cite the worked examples: CAG4054
+      (rung-1 win), S113/CAB2004 (rung-2 wins), MAP long-cross / CAE3001
+      box-arm (justified rung-3 escalations with logged evidence). Purpose:
+      the guidelines are the process definition agents follow — the ladder
+      has to live there, not in a session prompt.
+
+- [ ] **Build the cohort triage index — `cohorts/INDEX.md` +
+      `cohorts/index.json`.** One row per solved cohort: film, camera layout
+      (4/8 marks, corner/mid-side), mark morphology (dark `+`, bright X,
+      reticle-in-circle, ring, dot/tab, notch, boxed `+`), bit depth,
+      channels + channel→gray reduction, preprocess, detection method,
+      seed pointers (config, templates, iteration log). Then a routing
+      section **organized by the ladder**: observable Stage-1 features →
+      nearest rung-1 seed cohorts → rung-2 chip-minting notes for that mark
+      family → historical rung-3 method per documented failure mode. The
+      index must present custom detectors as escalations tied to failure
+      evidence — never as a first-choice menu alongside plain NCC. The
+      machine-readable `index.json` mirrors the table so an agent can query
+      it without parsing prose. Purpose: turns the cold start from "read ~10
+      iteration logs" into "read one table", while structurally enforcing
+      recipe-reuse-first.
+
+- [ ] **(Optional, last) `hap-triage` Stage-1 helper.** One command taking a
+      config-less frame path (or two): prints per-frame dimensions, dtype,
+      channel count, exposure stats (median/percentiles); saves the eight
+      proportional window-region crops as PNGs for visual mark
+      identification; if `cohorts/index.json` exists, prints candidate
+      rung-1 seed cohorts by nearest observable features. Purpose: mechanizes
+      the mechanical half of Stage 1 so the agent spends its judgment on mark
+      morphology and seeding, not on writing throwaway inspection scripts.
+      Explicitly a helper — it suggests, the agent characterizes.

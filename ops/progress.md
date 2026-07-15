@@ -905,3 +905,315 @@ frame5027. See `workspace/hap_eval_SVY306/characterization.md`.
 - **Flat-edged tabs need shape matching, not extreme-point picking** — a tab with
   a flat inner edge has no unique apex, so an extreme-point detector slides along
   it; use a per-position chip NCC.
+
+---
+
+# Phase 3 — image restitution
+
+## Session 22 (2026-07-09) — `hap-canonical` implemented + CAC88 canonical derived
+
+First Phase-3 implementation session (spec: `docs/image-restitution-spec.md`).
+Pilot order deliberately CAC88-first — it is the better-quality set (cleanest
+film, 1 REVIEW + 3 weak of 14 frames) so it validates the method before the
+harder CAC80 (grain, two scan-scale regimes).
+
+### What was built
+- `src/hap/canonical.py` + `hap-canonical` entry point (Stage A of the spec).
+  Generalized Procrustes over per-frame mark sets taken relative to each
+  frame's detected principal point: NaN-tolerant (missing marks drop out of
+  the per-frame similarity fit; frames with <3 valid marks are excluded),
+  reference re-scaled each iteration so the **median fitted frame scale is 1**
+  (the reference lives in "median frame" pixels → near-scale-1 warps; this is
+  the mechanism that will let CAC80's two scan regimes coexist). Canonical
+  mark = per-mark median of the aligned stack; spread reported as per-mark
+  MAD. Canonical PP = median of the transformed frame origins; output frame =
+  `out_dim²` canvas (marks + margin, rounded to ×16) with PP at the exact
+  centre `((out_dim-1)/2, …)`.
+- Frame selection honours `exclude_frames` **and parses the detection-stage
+  `qc/FLAGGED_FRAMES.txt`** (REVIEW + WEAK lines) — conservative for canonical
+  derivation; the flagged frames still get restituted in Stage B, they just
+  don't vote on the reference geometry.
+- `cohorts/CAC88/restitution.json` (the per-cohort recipe file the spec
+  defines; Stage-B keys already present) and the derived committed deliverable
+  `cohorts/CAC88/canonical_coordinates.json`.
+
+### CAC88 canonical result — clean
+- 10/14 frames used (4 detection-flag exclusions, reasons recorded in the
+  JSON). Converged in a handful of GPA iterations.
+- **Per-mark MAD 0.16–0.28 px** (all 8 marks) — the camera geometry is
+  extremely stable across frames once similarity-aligned.
+- Frame scale spread 0.999922–1.000023 (~1e-4) — single scan regime, as
+  expected for CAC88.
+- `out_dim` 15216, PP (7607.5, 7607.5), margin 150 px default.
+- Cross-check: canonical corner diagonals 20928.7 / 20926.5 px, mid-side
+  distances 14796.9 / 14805.2 px, corner angle 89.983° — all reproduce the
+  detection-stage invariants to sub-px; corner centroid sits 1.3 px off the
+  combined PP (the known corner↔mid-side y-offset).
+
+### Next
+- Implement `hap-restitute` (Stage B): affine fit to canonical, warp + tone +
+  CLAHE, `restitution_qc.csv`, mark-stack QC grids, `sfm_manifest.json`,
+  PASS/FLAG/FAIL gates. Then pilot on CAC88 frames end-to-end.
+
+## Session 22 (cont.) — `hap-restitute` implemented + CAC88 restituted end-to-end
+
+### What was built
+- `src/hap/restitute.py` + `hap-restitute` entry point (Stage B of the spec).
+  Per frame: affine (or similarity) fit detected→canonical marks (NaN marks +
+  per-frame `exclude_marks` dropped; `< min_marks` survivors → FAIL, no
+  output), `cv2.warpAffine` straight onto the `out_dim²` canvas at native
+  dtype (bicubic), tone to uint8 (16-bit percentile stretch computed on the
+  *source* frame so the empty canvas corners can't skew it; RGB channel
+  reduction read from the cohort's detection config — new
+  `"detection_config"` key in `restitution.json`), optional CLAHE (default
+  on, clip 2.5), zlib-compressed TIFF out.
+- QC in the same pass: `restitution_qc.csv` (rmse before/after, per-mark
+  residuals, worst mark, scale/rotation/shear decomposition, PASS/FLAG/FAIL
+  vs the spec's default gates), mark-stack grids (post-warp crops at the
+  canonical position — the visual invariant), per-mark residual histograms,
+  before/after RMSE bar chart, ×32 montage, `sfm_manifest.json`
+  (included/excluded with reasons, `--strict` supported). Exit code 0/1/2.
+  "rmse_before" baseline = pure PP-centred crop (translation only), so it
+  measures what the rotation/scale fit actually buys.
+
+### CAC88 pilot — CONVERGED, 14/14 PASS, exit 0 (one loop iteration)
+- First run: 13 PASS + **1 FAIL — frame5091, `midside_bottom` residual
+  28.1 px** (the detection-stage REVIEW frame: damaged emulsion, located to
+  ~18 px). The per-mark residual column pointed at exactly the right mark;
+  the mark-stack grid showed it visibly off the red cross while all other
+  13 frames sat dead-on. Textbook spec-loop case.
+- Added `exclude_marks: {frame5091: [midside_bottom]}` to
+  `cohorts/CAC88/restitution.json` (reason documented in the file), re-ran:
+  **14/14 PASS**, frame5091 rmse 20.1 → 0.20 px on its 7 good marks.
+- Final numbers: rmse_after 0.14–0.41 px (worst single mark 0.78 px,
+  frame5087 corner_tl), |shear| ≤ 0.0022°, scale 0.9999–1.0001. The default
+  gates (1.5/4.0 px etc.) held with a wide margin — no tuning needed on this
+  cohort. rmse_before was 0.6–5.6 px (+20.1 px for 5091), i.e. CAC88 scans
+  are already near-aligned and restitution mostly removes small
+  rotation/translation differences.
+- Montage: all 14 frames consistent orientation/tone, flight-line overlap
+  visible. Output: 14 × 15216² uint8 TIFFs (~3.0 GB zlib) +
+  `sfm_manifest.json` including all 14 frames in
+  `workspace/CAC88/restituted/`.
+
+### Next
+- **SfM validation of restituted CAC88** (the load-bearing premise test):
+  sparse-only COLMAP in bilby's CPU-only container, one shared camera model
+  (`--ImageReader.single_camera 1`), success = convergence with no per-frame
+  systematic residual pattern. Then the CAC80 pilot (two scan-scale regimes)
+  and `docs/image-restitution-guidelines.md`.
+
+## Session 23 (2026-07-09) — SfM validation of restituted CAC88: PASS
+
+The load-bearing premise test (restituted frames behave as one physical
+camera under SfM self-calibration) ran and passed on the first attempt.
+
+- Docs first: `docs/colmap-sparse-qa-memory.md` — why sparse-only COLMAP
+  fits easily in RAM (streams per-image into SQLite; peak =
+  images-in-flight × working set) and, verified against COLMAP source,
+  how `max_image_size` works: full-res decode → downsample longest side
+  to the cap → SIFT on the small bitmap → `ScaleKeypoints` back to
+  original coordinates. All residuals downstream are therefore in
+  full-resolution pixel units with a ~4.76× coarser precision floor at
+  the 3200 default.
+- Run: `colmap-cpu:4.1.0` container (COLMAP 4.1.0; note 4.x renamed
+  `--SiftExtraction.{use_gpu,num_threads}` → `--FeatureExtraction.*`,
+  `--SiftMatching.use_gpu` → `--FeatureMatching.use_gpu`;
+  `FeatureExtraction.max_image_size` default -1 resolves to 3200 for
+  SIFT). RADIAL single camera, principal point fixed at centre (matches
+  the restitution premise), CPU SIFT ×4 threads, exhaustive match,
+  incremental mapper. Harness:
+  `workspace/CAC88/sfm_qa/run_sparse.sh` + `analyze_residuals.py`
+  (pure-stdlib per-frame residual stats from the TXT model export).
+- Result: one model, **14/14 registered**, 11 377 points, 31 665
+  observations, mean track length 2.78, **mean reproj error 1.28 px**
+  (≈0.27 px at the 3200 px working scale). Per-frame RMS 1.48–1.67 px,
+  cohort σ = 0.054 px, per-frame bias vectors ≈ 0 — **no per-frame
+  systematic pattern**. frame5091 (damaged fiducial, excluded mark) is
+  the highest RMS at +2.3σ but also a strip-end frame with the fewest
+  observations (624); not flagged. Self-calibrated f = 17 656 px,
+  k1 = -0.0115, k2 = +0.0175 (small, plausible for a mapping objective).
+- Runtime ~3.5 min total (extract 3 min / match 8 s / map 28 s), peak
+  RAM a few GB against 62 GiB — the OOM worry was a dense-reconstruction
+  instinct; sparse at the 3200 px extraction default is a different
+  regime (analysis in the doc).
+
+### Next
+- CAC80 pilot (two scan-scale regimes), then
+  `docs/image-restitution-guidelines.md`.
+- Decide whether the COLMAP sparse-QA harness is promoted from
+  `workspace/` into the repo as a QC tool or stays manual.
+- Optional WebODM end-to-end demo (not a QC gate).
+
+## Session 23 (cont.) — Control experiment: naive centre-crop vs restitution
+
+Reran the identical sparse pipeline on a control set: the 14 raw scans
+centre-cropped to 15216² with the same CLAHE/tone treatment but **no
+geometric correction** (`workspace/CAC88/naive_crop/`, built by
+`workspace/CAC88/sfm_qa_naive/make_naive_crop.py`).
+
+| metric | restituted | naive crop |
+|---|---|---|
+| registered | 14/14 | 14/14 |
+| points / observations | 11 377 / 31 665 | 11 393 / 31 667 |
+| mean reproj error | 1.285 px | 1.280 px |
+| per-frame RMS range | 1.48–1.67 px | 1.47–1.64 px |
+| cohort RMS mean ± sd | 1.547 ± 0.054 | 1.545 ± 0.056 |
+| self-cal f | 17 656 px | 17 862 px (+1.2 %) |
+| k1 / k2 | −0.0115 / +0.0175 | −0.0129 / +0.0182 |
+
+Findings:
+- **Residuals are statistically indistinguishable.** On CAC88 the sparse
+  QA cannot separate restituted from naively cropped frames. Expected in
+  hindsight: rmse_before was only 0.6–5.6 px, and the per-frame affine
+  components BA can absorb — rotation exactly (camera roll), translation
+  to first order (pitch/yaw at this FOV), per-frame scale ~1e-4 —
+  cover almost everything that was there to correct on this cohort.
+- **The shared intrinsics did move:** focal +1.2 % (206 px), k1 +12 %.
+  With identical images-in-common this is the naive set's per-frame
+  pp/scale inconsistency being traded into the shared camera. But focal
+  is weakly observable in a near-nadir strip over gentle terrain (f ↔
+  flying-height correlation), so without error bars this is suggestive,
+  not conclusive.
+- **Interpretation for the premise test:** CAC88 is the cleanest cohort —
+  near-centred, near-aligned scans — so a near-null control here says the
+  cohort was forgiving, not that restitution is redundant. The rationale
+  doc's claims that survive untouched: single-camera property *by
+  construction* across arbitrary cohorts (naive cropping only worked
+  because these scans happen to be same-size and centred), and pinned
+  fiducial/pp geometry for downstream absolute orientation. The cohort
+  where the control should separate is CAC80 (two scan-scale regimes —
+  scale is exactly the component a shared-f BA cannot absorb per frame):
+  **run both arms of this experiment on CAC80** when doing that pilot.
+
+## Session 24 (2026-07-09) — CAC80 restitution + the two-arm SfM QA
+
+### CAC80 restitution pilot — converged, 63/63 in manifest
+- `cohorts/CAC80/restitution.json` written (CAC88 recipe, affine,
+  CLAHE 2.5). `hap-canonical`: 25/63 frames used — all 38 detection-flag
+  frames (16 REVIEW + 22 WEAK) auto-excluded — per-mark MAD 0.36–0.80 px,
+  frame scale spread 0.9999–1.0009 (the two scan regimes, visible exactly
+  as characterized), out_dim 15216 (same as CAC88, coincidentally).
+- `hap-restitute` run 1: **43 PASS / 1 FLAG / 19 FAIL**. The FAILs are
+  precisely the detection-stage REVIEW frames plus three WEAK frames with
+  near-zero-score marks (5117 BL 0.00, 5120 BL 0.07, 5031) — the per-mark
+  residual columns fingered the same marks the detection QC did, every
+  time. Loop iteration: greedy drop of >3 px-residual marks with refit
+  (scratch script), cross-checked against FLAGGED_FRAMES.txt; 19 frames
+  got `exclude_marks` (mostly 1–2 marks; frame5001 lost all four
+  low-score corners and rests on its four excellent mid-sides).
+- Run 2: **58 PASS / 5 FLAG / 0 FAIL, exit 1, 63/63 frames in
+  sfm_manifest.json**. FLAGs benign: 5001 = n_marks 4 < 6, the other four
+  sit 1.6–2.3 px rmse (just over the 1.5 px PASS gate) — grainy-film
+  corner noise, not misdetects. rmse_after 0.23–2.26 px. Mark stacks
+  verified visually: every visible mark under the red cross; the excluded
+  corner_bl frames (5117–5121, 5124/5125) show featureless black terrain
+  at that corner, confirming the exclusions were physical, not
+  algorithmic. Default gates held on the grainy cohort — still no tuning
+  needed.
+
+### Two-arm sparse COLMAP QA — arms do NOT separate on residuals
+Identical pipeline both arms (colmap-cpu:4.1.0, RADIAL, single_camera,
+PP fixed): arm A = workspace/CAC80/restituted, arm B = naive centre-crop
+control (same tone/CLAHE, no geometry; built from the manifest frame set).
+
+| metric | restituted | naive crop |
+|---|---|---|
+| registered | 63/63 | 63/63 |
+| points / observations | 49 322 / 139 418 | 49 758 / 140 205 |
+| mean reproj error | 1.301 px | 1.292 px |
+| per-frame RMS mean ± σ | 1.585 ± 0.072 | 1.572 ± 0.080 |
+| regime means (≤5022 / ≥5025) | 1.569 / 1.593 | 1.554 / 1.581 |
+| self-cal f | 16 681 px | 16 759 px (+0.47 %) |
+| k1 / k2 | −0.0102 / +0.0125 | −0.0104 / +0.0125 |
+
+- Arm A **passes the QA gate**: one model, no per-frame pattern (all
+  bias/rms ≤ 0.04, max frame 1.747 px < mean+3σ). Runtime ~25 min/arm
+  (extraction dominates at 63 frames), peak RAM a few GB.
+- **The predicted bimodal scale-regime signature did not appear in the
+  naive arm** (paired per-frame RMS diff −0.013 ± 0.042 px). The
+  prediction was wrong for a clean reason: per-frame image scale is
+  absorbed by per-frame flying height exactly as rotation is absorbed by
+  roll — BA exterior orientation soaks up the *entire* per-frame affine,
+  so residual parity between arms holds on any cohort, not just clean
+  ones. CAC88's "forgiving cohort" interpretation is superseded.
+- The repeatable cross-arm signal is the **shared-intrinsics shift**
+  (CAC88: f +1.2 %, k1 +12 %; CAC80: f +0.47 %, k1 +1.7 %): the naive
+  arm launders per-frame scan inconsistency into the weakly-observable
+  camera model. Rationale doc updated with a new "Empirical results"
+  section and the revised claim: restitution buys an uncontaminated
+  shared camera model + by-construction guarantees (heterogeneous-cohort
+  single-camera property, pinned PP/fiducial geometry), not residual
+  improvement.
+
+### Next
+- Promote the sparse-QA harness into the repo (`src/hap/sfm_qa.py` +
+  runner) — the two-arm protocol is now stable; per the backlog, pin
+  colmap-cpu:4.1.0 and mind the 4.x option renames.
+- `docs/image-restitution-guidelines.md` (process definition).
+- Roll restitution.json/canonical across the remaining cohorts.
+
+## Session 25 (2026-07-13) — Phase 4 task 1: the dead `reject_threshold` key — STRIPPED
+
+(Note: the 2026-07-10/13 work — CAC81 canonical + restitution, `align_axes`,
+sparse-QA-harness reversal, Phase-4 backlog — was committed with narratives in
+the backlog but no progress entries; see git log f8fb37a..25888fc.)
+
+First Phase-4 hardening task: resolve the config key the code silently
+ignores. Verdict: **strip it — it was never live anywhere, ever.**
+
+### Forensics
+- **Archive (`bill-mca/hipp` branch `GA-hap`):** `git log -S reject_threshold`
+  over the code paths returns exactly one commit — ed3b863 (Session 1), which
+  *introduced the docstring line with no implementation*. No later commit of
+  `scripts/hap_fiducials.py` (6 total) ever read `reject_threshold` or
+  `reject_mode`. The Session-1 commit message itself says "Rejection
+  threshold 0.30 absolute floor; **no marks rejected**". So the key was not
+  lost in the repo split — it was documentation for code that was never
+  written, present from day one.
+- **Published-CSV audit (all 20 cohorts with CSVs):** zero NaN coordinate
+  cells anywhere; **71 marks score below their cohort's configured threshold
+  yet carry live coordinates** (CAC80: 19 < 0.2, CAC81: 51 < 0.3, CAE3001:
+  1 < 0.3). Every published, validated coordinate set is a no-rejection set.
+- **Upstream HIPP** does ship `hipp.core.nan_low_scoring_fiducial_matches`
+  (median-relative, not an absolute floor — different semantics from the
+  `"absolute_floor"` the configs claimed), but the toolkit never calls it.
+  The guidelines' "tune the rejection threshold last" section described this
+  function; agents then faithfully copied the placebo key from config to
+  config for 18 cohorts and even "tuned" it in iteration logs (AUSC91).
+
+### Why strip rather than implement
+Implementing as documented would NaN 19 CAC80 + 51 CAC81 marks and change
+validated published artifacts — exactly what the task forbids. And the
+validated design already handles weak scores elsewhere, with provenance:
+`hap-qc`/`hap-qc-visual` flag them; exclusion decisions are recorded
+downstream (canonical fit frame exclusions, `exclude_marks` in
+`restitution.json`). CAC80's sub-threshold marks are precisely the ones the
+restitution loop excluded by name. A silent NaN inside detection would be
+*less* auditable than what the pipeline actually does.
+
+### Changes
+- Removed `reject_threshold` + `reject_mode` from **18 cohort configs** and
+  **4 template manifests** (CAC80/81/88, SO345); removed the docstring line
+  from `fiducials.py` (replaced with a note stating rejection is deliberately
+  not applied at detection and where exclusions actually live); removed the
+  two lines from the `template-manifests.md` schema example.
+- Rewrote the guidelines' Stage-4 "tune the rejection threshold last"
+  paragraph → "do not reject marks by score at detection time", describing
+  the real flag-then-exclude-downstream flow.
+- Annotated the four narrative docs that named the key as recipe
+  (AUSC91 iteration log; CAB2004/CAC2635/CAC8719 characterizations) so a
+  fresh agent doesn't copy it back.
+
+### Verification
+Full `hap-fiducials` re-run of CAC88 on the stripped config:
+`fiducial_coordinates.csv` **bit-identical** to the published cohort CSV
+(columns, rows, max abs numeric diff 0.0). All 22 edited JSON files parse;
+semantic diff confirmed removal-only. `grep -r reject_` over `src/` +
+configs: clean.
+
+### Next
+- Phase 4 task 2: unknown-key validation + `docs/config-reference.md` — the
+  guard that would have caught this the day it went dead. (The audit script
+  pattern from this session — parse configs, cross-check against `cfg.get()`
+  call sites — is half of that task's compilation work.)

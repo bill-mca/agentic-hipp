@@ -1,0 +1,127 @@
+{
+  "film": "CAC80",
+  "out_dim": 14944,
+  "principal_point": [
+    7471.5,
+    7471.5
+  ],
+  "marks": {
+    "corner_tl": [
+      65.344,
+      69.24
+    ],
+    "corner_tr": [
+      66.316,
+      14872.498
+    ],
+    "corner_br": [
+      14873.856,
+      14873.1
+    ],
+    "corner_bl": [
+      14873.7,
+      69.057
+    ],
+    "midside_left": [
+      7473.56,
+      70.06
+    ],
+    "midside_top": [
+      67.354,
+      7471.722
+    ],
+    "midside_right": [
+      7473.149,
+      14874.807
+    ],
+    "midside_bottom": [
+      14877.96,
+      7472.021
+    ]
+  },
+  "mark_mad_px": {
+    "corner_tl": 0.748,
+    "corner_tr": 0.566,
+    "corner_br": 0.798,
+    "corner_bl": 0.804,
+    "midside_left": 0.356,
+    "midside_top": 0.677,
+    "midside_right": 0.727,
+    "midside_bottom": 0.606
+  },
+  "n_frames_used": 25,
+  "excluded_frames": [
+    "CAC80_frame5001.tif",
+    "CAC80_frame5002.tif",
+    "CAC80_frame5005.tif",
+    "CAC80_frame5006.tif",
+    "CAC80_frame5008.tif",
+    "CAC80_frame5009.tif",
+    "CAC80_frame5025.tif",
+    "CAC80_frame5026.tif",
+    "CAC80_frame5027.tif",
+    "CAC80_frame5029.tif",
+    "CAC80_frame5030.tif",
+    "CAC80_frame5031.tif",
+    "CAC80_frame5032.tif",
+    "CAC80_frame5033.tif",
+    "CAC80_frame5034.tif",
+    "CAC80_frame5035.tif",
+    "CAC80_frame5036.tif",
+    "CAC80_frame5037.tif",
+    "CAC80_frame5039.tif",
+    "CAC80_frame5041.tif",
+    "CAC80_frame5043.tif",
+    "CAC80_frame5105.tif",
+    "CAC80_frame5106.tif",
+    "CAC80_frame5109.tif",
+    "CAC80_frame5110.tif",
+    "CAC80_frame5111.tif",
+    "CAC80_frame5113.tif",
+    "CAC80_frame5115.tif",
+    "CAC80_frame5116.tif",
+    "CAC80_frame5117.tif",
+    "CAC80_frame5118.tif",
+    "CAC80_frame5119.tif",
+    "CAC80_frame5120.tif",
+    "CAC80_frame5121.tif",
+    "CAC80_frame5122.tif",
+    "CAC80_frame5123.tif",
+    "CAC80_frame5124.tif",
+    "CAC80_frame5125.tif"
+  ],
+  "derived": {
+    "date": "2026-07-10",
+    "detections_csv": "cohorts/CAC80/fiducial_coordinates.csv",
+    "git": "d4c2890",
+    "margin_px": 64,
+    "axis_align_deg": 0.3855,
+    "frame_scales": {
+      "CAC80_frame5003.tif": 1.00003,
+      "CAC80_frame5004.tif": 1.000058,
+      "CAC80_frame5007.tif": 0.999934,
+      "CAC80_frame5010.tif": 0.999982,
+      "CAC80_frame5011.tif": 0.999995,
+      "CAC80_frame5012.tif": 0.99995,
+      "CAC80_frame5013.tif": 0.999898,
+      "CAC80_frame5014.tif": 0.999991,
+      "CAC80_frame5015.tif": 0.999964,
+      "CAC80_frame5016.tif": 0.999993,
+      "CAC80_frame5017.tif": 0.999957,
+      "CAC80_frame5018.tif": 0.999998,
+      "CAC80_frame5019.tif": 0.999901,
+      "CAC80_frame5020.tif": 0.99994,
+      "CAC80_frame5021.tif": 0.999957,
+      "CAC80_frame5022.tif": 0.999921,
+      "CAC80_frame5028.tif": 1.000786,
+      "CAC80_frame5038.tif": 1.000857,
+      "CAC80_frame5040.tif": 1.000913,
+      "CAC80_frame5042.tif": 1.000919,
+      "CAC80_frame5044.tif": 1.000894,
+      "CAC80_frame5107.tif": 1.000584,
+      "CAC80_frame5108.tif": 1.000589,
+      "CAC80_frame5112.tif": 1.00055,
+      "CAC80_frame5114.tif": 1.000565
+    }
+  }
+}

@@ -19,7 +19,11 @@ Config keys:
     corner_template / midside_template: path to 200x200 uint8 chip (mark centred)
     preprocess:    "raw" | "stretch" | "clahe_stretch"
     subpixel:      bool (parabolic peak interpolation)
-    reject_threshold: score below which a mark is NaN'd (applied last; optional)
+
+Score-based rejection is deliberately NOT applied at detection: every mark is
+reported with its score, weak marks are flagged by hap-qc / hap-qc-visual, and
+exclusion decisions live downstream (canonical frame exclusions, restitution
+exclude_marks) where they are recorded per cohort.
 """
 import argparse
 import json

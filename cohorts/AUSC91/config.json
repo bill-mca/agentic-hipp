@@ -18,7 +18,6 @@
   },
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.0,
   "midside_expected": {
     "midside_left": [
       0.49868,
@@ -37,6 +36,5 @@
       0.49685
     ]
   },
-  "midside_window_half": 300,
-  "reject_mode": "absolute_floor"
+  "midside_window_half": 300
 }

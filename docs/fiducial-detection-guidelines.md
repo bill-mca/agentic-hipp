@@ -86,12 +86,15 @@ Iteration tactics:
   ratchet upward; if a change helps one position and hurts another, the
   positions need separate templates.
 
-**Tune the rejection threshold last**, once the template is stable. The
-threshold (`nan_low_scoring_fiducial_matches`) should sit in the valley
-between the "true match" and "garbage" modes of the final score distribution
-— that valley is only visible when the template is no longer moving. Marks
-rejected by the threshold can be estimated from the surviving marks plus the
-known symmetric layout rather than left missing.
+**Do not reject marks by score at detection time.** `hap-fiducials` reports
+every mark with its score; nothing is NaN'd. (A `reject_threshold` config key
+was documented from Session 1 but never implemented — it was removed
+2026-07-13 once the published coordinate sets confirmed no rejection had ever
+been applied.) Weak scores are surfaced as flags by `hap-qc` /
+`hap-qc-visual`, and the decision to *exclude* a mark is made downstream with
+the geometric evidence in hand — canonical-fit frame exclusions and
+`exclude_marks` in `restitution.json` — where each exclusion is recorded in
+the cohort recipe rather than silently dropped inside detection.
 
 ## Stage 5 — Verify geometrically across the entire set
 

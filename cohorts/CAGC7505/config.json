@@ -11,8 +11,6 @@
   "channel": "green",
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.0,
-  "reject_mode": "absolute_floor",
   "corner_template": "cohorts/CAGC7505/templates/corner_xcross_synth.tif",
   "corner_expected": {
     "corner_tl": [

@@ -13,7 +13,6 @@
   "midside_template": "cohorts/AUSC142/templates/ring.tif",
   "preprocess": "raw",
   "subpixel": true,
-  "reject_threshold": 0.0,
   "midside_expected": {
     "midside_left": [
       0.50168,
@@ -32,6 +31,5 @@
       0.52954
     ]
   },
-  "midside_window_half": 350,
-  "reject_mode": "absolute_floor"
+  "midside_window_half": 350
 }

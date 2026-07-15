@@ -28,7 +28,8 @@ tabs.**
   `corner_window_half=500`, raw preprocess.
 - Mid-sides: per-position native apex chips (240×240), NCC,
   `midside_window_half=300`, raw preprocess.
-- `reject_threshold=0.3` absolute floor.
+- (`reject_threshold=0.3` appeared in the config at the time but was never
+  implemented — no marks were rejected; the dead key was removed 2026-07-13.)
 
 ## Result — CONVERGED (0 flags, 5/5 OK)
 - Corner diagonals: A 20002.3 ± 4.3 px, B 20000.9 ± 3.4 px (range 0.06 %).
