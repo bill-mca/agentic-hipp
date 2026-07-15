@@ -484,6 +484,62 @@ shared-focal BA cannot absorb) is the discriminating cohort.
       layout-keyed default (corner-vs-midside extent, known rebate width)
       that cohorts inherit. Finalize each on regen + visual inspection.
 
+### PR #1 review follow-ups (2026-07-15)
+
+Findings from the code review of the restitution PR (merged as-is; none block
+the CAC80/81/88 results). Two bugs first, then smaller hardening items.
+
+- [ ] **Bug: `n_marks_pass` in a config `gates` block crashes
+      `hap-restitute`.** The gate merge (`restitute.py`) does
+      `{k: tuple(v) for k, v in cfg.get("gates", {}).items()}`, but
+      `n_marks_pass` is a scalar → `tuple(6)` raises TypeError. The next
+      line reads `gates.n_marks_pass` from config, so it is meant to be
+      settable. Latent today (no committed config sets `gates`); fix by
+      skipping non-pair keys in the merge. Add a regression test.
+- [ ] **Bug: mark-stack red cross is misplaced for near-edge marks — now
+      every corner mark.** The QC crop origin is clamped
+      (`max(0, y - stack_r)`) but the cross is always drawn at
+      `stack_r + frac - 1`. With `margin: 64` corner marks sit ~65–75 px
+      from the canvas edge (`stack_r = 80`), so the clamp fires and the
+      cross lands ~5–15 px off the canonical position. Also fix the
+      smaller systematic error: `frac - 1` is only right when
+      `frac >= 0.5` (since `y = round(cy)`); use `cy - round(cy)`.
+      Matters because the mark stacks are the spec's *visual invariant*.
+      After fixing, **re-verify the CAC80/81/88 mark stacks** — the
+      recorded visual checks predate the margin-64 regen (f91af1b).
+- [ ] **`rmse_before_px` / `rmse_after_px` use different mark sets**
+      (`valid` vs `used`): for frames with `exclude_marks`, "before"
+      includes the misdetected mark and "after" doesn't, so the
+      before/after bar chart overstates what the fit bought. Either
+      compute both over `used` (perhaps reporting a separate
+      `rmse_before_all_px`) or document the asymmetry where the CSV is
+      described.
+- [ ] **`hap-canonical` can emit invalid JSON**: a mark missing from every
+      used frame stays NaN through `nanmedian` and `json.dump` writes a
+      literal `NaN` (non-standard JSON). Guard: error out naming the mark
+      instead of writing a file downstream tools can't parse.
+- [ ] **Floor `min_marks` by transform kind**: an affine fit with < 3
+      points (or similarity with < 2) is degenerate — `lstsq` returns an
+      exactly-fitting nonsense transform instead of failing. Enforce
+      min 3 affine / 2 similarity regardless of the config value.
+- [ ] **Cross-check `channel: null` RGB handling between detection and
+      restitution.** `restitute.load_native` maps `channel: null` on a
+      3-channel image to channel 0 (red); verify `fiducials.py` does the
+      same for RGB cohorts (CAB2004, CAE3001, CAGC…) before any of them
+      goes through Stage B, or restitution will warp different pixels
+      than the ones detection measured.
+- [ ] **Make CLAHE `tileGridSize` configurable** alongside `clip_limit`
+      (currently hardcoded 8×8 → ~1900 px tiles on a 15216² frame). Keep
+      8×8 as the default.
+- [ ] **Start a pytest suite with the restitution geometry functions.**
+      First tests in the repo; the pure functions are cheap to cover:
+      `fit_similarity` / `fit_transform` round-trips on synthetic
+      transforms (incl. reflection guard), `axis_align_angle` on a
+      fabricated tilted layout, `decompose` shear/rotation/scale,
+      `gate_level`, `to_cv_matrix` vs `cv2.warpAffine` on a known point.
+      Protects the geometry code through the Phase-4 refactors; would
+      have caught the `n_marks_pass` crash.
+
 ## Phase 4 — Toolkit hardening (to do)
 
 Purpose: make the toolkit cheap for a *fresh* agent (or human) facing a new
